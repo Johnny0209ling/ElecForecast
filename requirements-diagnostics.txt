@@ -1,0 +1,3 @@
+# 4.2在4.1环境上增加静态图表依赖
+-r requirements-audit.txt
+matplotlib==3.10.8

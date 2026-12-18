@@ -1,0 +1,12 @@
+{
+  "audit_run": "outputs/data_audit/20261215T080110Z_0fc2d755",
+  "output_root": "outputs/event_diagnostics",
+  "frequency_minutes": 15,
+  "profile_radius_slots": 6,
+  "case_radius_hours": 3,
+  "ratio_half_reference": 0.5,
+  "ratio_tolerance": 0.1,
+  "recovery_ratio_tolerance": 0.2,
+  "low_load_threshold_kw": 50000,
+  "nearby_minutes": [15, 60]
+}

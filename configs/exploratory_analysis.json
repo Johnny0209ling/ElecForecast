@@ -1,0 +1,11 @@
+{
+  "audit_run": "outputs/data_audit/20261215T080110Z_0fc2d755",
+  "event_run": "outputs/event_diagnostics/20261215T091218Z_7ff3c193",
+  "assumptions_file": "configs/project_assumptions.json",
+  "output_root": "outputs/exploratory_analysis",
+  "minimum_nonorder_points_per_day": 80,
+  "lags_slots": [1, 4, 96, 672, 1344],
+  "temperature_bin_edges_c": [-100, 15, 20, 25, 30, 35, 100],
+  "minimum_days_per_weather_bin": 20,
+  "minimum_days_per_adjustment_group": 3
+}

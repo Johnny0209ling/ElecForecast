@@ -1,0 +1,349 @@
+{
+  "protocol_run": "outputs/validation_protocol/20261215T101141Z_c4732ce0",
+  "seed": 42,
+  "threads": 4,
+  "device": "cpu",
+  "windows": [
+    "development_20200101",
+    "development_20200401",
+    "development_20200701",
+    "development_20201001"
+  ],
+  "training": {
+    "history_days": 365,
+    "context_days": 14,
+    "origin_stride_days": 1,
+    "warmup_days": 28
+  },
+  "architecture": {
+    "width": 64,
+    "encoder_layers": 2,
+    "decoder_layers": 2,
+    "projection_dim": 4,
+    "decoder_dim": 4,
+    "temporal_hidden": 16,
+    "dropout": 0.1,
+    "event_hidden": 32
+  },
+  "optimizer": {
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 16,
+    "gradient_clip": 1.0,
+    "max_epochs": 300,
+    "early_stopping": false,
+    "scheduler": "cosine",
+    "schedule_epochs": 300,
+    "minimum_learning_rate": 1e-05
+  },
+  "epoch_selection": "fixed_epochs_no_search",
+  "evaluation_logging": "outer_after_each_epoch_diagnostic_only",
+  "sample_weighting": "inverse_training_point_and_complete_day_overlap_counts",
+  "experiment_version": "controlled_followup_v2",
+  "output_root": "outputs/controlled_experiments",
+  "reference_run": "outputs/baseline_experiments/_comparisons/20261216T122409+0800_87bffe7e_cpu300",
+  "models": {
+    "tide_control": {
+      "model_family": "tide_small",
+      "role": "baseline",
+      "event_branch": false,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0
+    },
+    "tide_capacity": {
+      "model_family": "tide_small",
+      "role": "candidate",
+      "event_branch": false,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0,
+      "architecture_overrides": {
+        "width": 16,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "projection_dim": 2,
+        "decoder_dim": 2,
+        "temporal_hidden": 8,
+        "linear_residual_rank": 8,
+        "event_hidden": 16
+      }
+    },
+    "tide_weight_decay": {
+      "model_family": "tide_small",
+      "role": "candidate",
+      "event_branch": false,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0,
+      "architecture_overrides": {
+        "width": 16,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "projection_dim": 2,
+        "decoder_dim": 2,
+        "temporal_hidden": 8,
+        "linear_residual_rank": 8,
+        "event_hidden": 16
+      },
+      "optimizer_overrides": {
+        "weight_decay": 0.001
+      }
+    },
+    "tide_dropout": {
+      "model_family": "tide_small",
+      "role": "candidate",
+      "event_branch": false,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0,
+      "architecture_overrides": {
+        "width": 16,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "projection_dim": 2,
+        "decoder_dim": 2,
+        "temporal_hidden": 8,
+        "linear_residual_rank": 8,
+        "event_hidden": 16,
+        "dropout": 0.25
+      }
+    },
+    "periodic_input": {
+      "model_family": "tide_small",
+      "role": "candidate",
+      "event_branch": false,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0,
+      "architecture_overrides": {
+        "width": 16,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "projection_dim": 2,
+        "decoder_dim": 2,
+        "temporal_hidden": 8,
+        "linear_residual_rank": 8,
+        "event_hidden": 16,
+        "reference_output": false
+      },
+      "optimizer_overrides": {
+        "weight_decay": 0.001
+      },
+      "training_overrides": {
+        "reference_features": true
+      }
+    },
+    "periodic_residual": {
+      "model_family": "tide_small",
+      "role": "candidate",
+      "event_branch": false,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0,
+      "architecture_overrides": {
+        "width": 16,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "projection_dim": 2,
+        "decoder_dim": 2,
+        "temporal_hidden": 8,
+        "linear_residual_rank": 8,
+        "event_hidden": 16,
+        "reference_output": true
+      },
+      "optimizer_overrides": {
+        "weight_decay": 0.001
+      },
+      "training_overrides": {
+        "reference_features": true
+      }
+    },
+    "periodic_bounded": {
+      "model_family": "tide_small",
+      "role": "candidate",
+      "event_branch": false,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0,
+      "architecture_overrides": {
+        "width": 16,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "projection_dim": 2,
+        "decoder_dim": 2,
+        "temporal_hidden": 8,
+        "linear_residual_rank": 8,
+        "event_hidden": 16,
+        "reference_output": true,
+        "reference_residual_bound": 0.5
+      },
+      "optimizer_overrides": {
+        "weight_decay": 0.001
+      },
+      "training_overrides": {
+        "reference_features": true
+      }
+    },
+    "event_only": {
+      "model_family": "tide_event_extrema",
+      "role": "candidate",
+      "event_branch": true,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0,
+      "architecture_overrides": {
+        "width": 16,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "projection_dim": 2,
+        "decoder_dim": 2,
+        "temporal_hidden": 8,
+        "linear_residual_rank": 8,
+        "event_hidden": 16
+      },
+      "optimizer_overrides": {
+        "weight_decay": 0.001
+      }
+    },
+    "extrema_only": {
+      "model_family": "tide_small",
+      "role": "candidate",
+      "event_branch": false,
+      "daily_max_weight": 0.03,
+      "daily_min_weight": 0.03,
+      "architecture_overrides": {
+        "width": 16,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "projection_dim": 2,
+        "decoder_dim": 2,
+        "temporal_hidden": 8,
+        "linear_residual_rank": 8,
+        "event_hidden": 16
+      },
+      "optimizer_overrides": {
+        "weight_decay": 0.001
+      }
+    },
+    "event_extrema": {
+      "model_family": "tide_event_extrema",
+      "role": "candidate",
+      "event_branch": true,
+      "daily_max_weight": 0.03,
+      "daily_min_weight": 0.03,
+      "architecture_overrides": {
+        "width": 16,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "projection_dim": 2,
+        "decoder_dim": 2,
+        "temporal_hidden": 8,
+        "linear_residual_rank": 8,
+        "event_hidden": 16
+      },
+      "optimizer_overrides": {
+        "weight_decay": 0.001
+      }
+    }
+  },
+  "save_weights_for_models": [
+    "tide_capacity",
+    "tide_weight_decay",
+    "tide_dropout",
+    "periodic_input",
+    "periodic_residual",
+    "periodic_bounded",
+    "event_only",
+    "extrema_only",
+    "event_extrema"
+  ],
+  "stages": [
+    {
+      "id": "1_capacity_regularization",
+      "models": [
+        "tide_control",
+        "tide_capacity",
+        "tide_weight_decay",
+        "tide_dropout"
+      ],
+      "comparisons": [
+        [
+          "tide_control",
+          "tide_capacity"
+        ],
+        [
+          "tide_capacity",
+          "tide_weight_decay"
+        ],
+        [
+          "tide_capacity",
+          "tide_dropout"
+        ]
+      ]
+    },
+    {
+      "id": "2_periodic_correction",
+      "models": [
+        "periodic_input",
+        "periodic_residual",
+        "periodic_bounded"
+      ],
+      "reference_models": [
+        "tide_weight_decay",
+        "weekly_reference"
+      ],
+      "comparisons": [
+        [
+          "tide_weight_decay",
+          "periodic_input"
+        ],
+        [
+          "periodic_input",
+          "periodic_residual"
+        ],
+        [
+          "periodic_residual",
+          "periodic_bounded"
+        ]
+      ]
+    },
+    {
+      "id": "3_event_extrema_factorial",
+      "models": [
+        "event_only",
+        "extrema_only",
+        "event_extrema"
+      ],
+      "reference_models": [
+        "tide_weight_decay"
+      ],
+      "comparisons": [
+        [
+          "tide_weight_decay",
+          "event_only"
+        ],
+        [
+          "tide_weight_decay",
+          "extrema_only"
+        ],
+        [
+          "event_only",
+          "event_extrema"
+        ],
+        [
+          "extrema_only",
+          "event_extrema"
+        ]
+      ]
+    },
+    {
+      "id": "4_stratified_analysis",
+      "models": []
+    }
+  ],
+  "notes": [
+    "All ten settings and four development windows are fixed before fitting; stages run serially without manual approval or data-dependent changes.",
+    "Stage 1 capacity means one predeclared capacity package (width/projection/decoder/rank), not attribution to a single layer. Weight decay and dropout each change one setting against the same small model.",
+    "Stages 2 and 3 use predeclared tide_weight_decay as the common anchor regardless of stage 1 scores; no adaptive winner selection.",
+    "Stage 2 input-only and residual-output have identical information but different output parameterization/zero initialization. Bounded and unbounded residual models differ only in tanh bound 0.5 training target standard deviations.",
+    "Weekly reference has no fitted parameters and is scored separately; historical zeros and order-associated lows are preserved.",
+    "Stage 3 is a four-cell event-adapter / extrema-loss factorial. Order covariates remain present in all cells; this tests the adapter, not access to order information.",
+    "All fits end at epoch 300, no early stopping or best-weight selection. Only the nine project candidate variants save weights; the unmodified standard TiDE baseline does not.",
+    "Existing fixed-300 baselines are reused with artifact hashes and matching truth populations, never retrained or overwritten.",
+    "Development experiments, not confirmation results. Do not claim innovation or superiority from a single seed/four windows.",
+    "Stage 4 reports horizon days, order categories, zero/nonzero load, train-cutoff-defined jumps and peak/valley metrics, including sample counts and coverage."
+  ]
+}

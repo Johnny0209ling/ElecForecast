@@ -1,0 +1,13 @@
+﻿control,candidate,reduction_pct,wins,windows
+mlp19,mlp27,31.544027147454035,3,4
+tide_weight_decay,tide2_plain,11.648828398669785,3,4
+tide_weight_decay,tide2_skip,3.6242339607439056,3,4
+tide_weight_decay,tide8_norm,8.487422617638195,2,4
+tide_weight_decay,tide16_norm,-0.1620573268477088,2,4
+tide8_norm,tide8_plain,-3.7737396942700396,2,4
+tide16_norm,tide16_plain,9.137485329385486,4,4
+tide2_plain,tide8_plain,-7.487000023958679,1,4
+tide2_plain,tide16_plain,-3.0091196115231478,2,4
+nlinear,nlinear_x,23.011556492778773,4,4
+dlinear,dlinear_x,20.09101277794586,4,4
+tcn,tcn_x,29.128685650787578,4,4

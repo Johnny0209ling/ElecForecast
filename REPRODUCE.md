@@ -1,0 +1,39 @@
+# 运行与复现
+
+## 环境
+
+项目使用 Python 3.12。依赖由 [requirements.txt](requirements.txt) 提供。可以用 Python 的 `venv`，也可以在仓库根目录使用 [environment.yml](environment.yml)。
+
+```powershell
+conda env create --file environment.yml
+conda run -n elecforecast python -m scripts.demo
+```
+
+已经建好虚拟环境时，也可以直接执行以下命令。
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.demo
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+## 合成数据演示
+
+演示调用正式的数据审计、验证协议与预测指标，用同周参照和 Ridge 在一个历史窗口回测，再为未来日期各预测一次。每次调用生成独立的 `outputs/demo/<id>/` 目录。
+
+| 输出 | 内容 |
+|---|---|
+| `synthetic_data/` | 按输入格式生成的负荷、天气和工单 |
+| `audit/`、`protocol/` | 数据对齐、质量检查、回测窗口及校验清单 |
+| `forecasts/*_prediction.csv` | 每个模型与窗口各 960 点 |
+| `forecasts/*_extrema.csv` | 每个模型与窗口各 10 天的峰谷和出现时刻 |
+| `forecasts/demo_scores.csv` | 历史回测得分和未来窗口的真值覆盖 |
+
+## 使用自有数据运行基线
+
+1. 按[数据接口](data/README.md)准备输入，配置 [configs/data_audit.json](configs/data_audit.json)，执行 `python -m src.data_audit --config configs/data_audit.json`。
+2. 在 [configs/validation_protocol.json](configs/validation_protocol.json) 中将 `audit_run` 指向这次审计，核对历史和目标日期，执行 `python -m src.validation_protocol --config configs/validation_protocol.json`。
+3. 在 [baselines/config_cpu_compare_300.json](baselines/config_cpu_compare_300.json) 中填写新生成的 `protocol_run` 及对应开发窗口，执行 `python -m baselines.launch_cpu --config baselines/config_cpu_compare_300.json`。
+
+## 历史实验范围
+
+[实验结果](experiments/README.md)与[项目报告](REPORT.md)可直接用于检查已完成批次的结论。第二至第四轮的运行器保留了原批次的完整性检查。它们依赖本地的审计、基线和前一轮产物，校验配置、预测及文件指纹。仅克隆仓库可执行这里的合成示例和测试。重放真实历史实验还需持有授权数据及对应的上游产物或重建它们。

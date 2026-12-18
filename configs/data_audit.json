@@ -1,0 +1,23 @@
+{
+  "data_root": "数据/数据",
+  "output_root": "outputs/data_audit",
+  "cache_root": "outputs/cache",
+  "encoding": "gb18030",
+  "timezone_assumption": "Asia/Shanghai",
+  "frequency_minutes": 15,
+  "train_start": "2018-01-01 00:00:00",
+  "train_end": "2021-08-31 23:45:00",
+  "forecast_start": "2021-09-01 00:00:00",
+  "forecast_days": 10,
+  "known_order_states": ["半开", "全开", "开"],
+  "jump_mad_multiplier": 8,
+  "jump_absolute_floor_kw": 50000,
+  "files": {
+    "train_load": "train/附件1-区域15分钟负荷数据.csv",
+    "train_weather": "train/附件2-气象数据.csv",
+    "train_orders": "train/附件3：工单_train.txt",
+    "test_load": "test/附件1-区域15分钟负荷预测数据.csv",
+    "test_weather": "test/附件2-预测时间段内的气象数据.csv",
+    "test_orders": "test/附件3：工单_test.txt"
+  }
+}

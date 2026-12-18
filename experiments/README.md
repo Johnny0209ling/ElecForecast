@@ -1,0 +1,16 @@
+# 实验结果
+
+本目录收录已完成实验的聚合指标、配对比较和曲线。不同批次的历史长度、评价窗口与训练轮次有所不同，模型排名应以同一组共同窗口为准。
+
+| 实验 | 评价范围 | 材料 |
+|---|---|---|
+| 传统基线 | 30 个开发窗，提升树 1000 轮 | [指标](baselines-30-windows/metrics.csv) · [图](baselines-30-windows/comparison.png) |
+| 第一轮统一轮次对比 | 4 个开发窗，传统模型 300 轮。同期深度探索未完成 | [指标](baselines-300-rounds/metrics.csv) · [图](baselines-300-rounds/comparison.png) |
+| 早期 TiDE | 4 个开发窗，使用内层验证选轮 | [指标](tide-pilot/metrics.csv) · [图](tide-pilot/comparison.png) |
+| 第二轮 | 容量、周期、工单与峰谷对照，4 个开发窗 | [指标](round2/metrics.csv) · [配对](round2/paired.csv) · [逐轮曲线](round2/curves.png) |
+| 第三轮骨干 | 365 天训练历史，4 个开发窗 | [指标](round3/backbones/metrics.csv) · [逐轮曲线](round3/backbones/curves.png) |
+| 第三轮数据规模 | 180、365、730 天历史，3 个共同窗口 | [指标](round3/history/metrics.csv) · [配对](round3/history/paired.csv) |
+| 第三轮特征 | 四窗综合对照与归一化、投影维度和外生特征实验 | [指标](round3/features/metrics.csv) · [逐轮曲线](round3/features/curves.png) |
+| 第四轮同历史对照 | 所有模型使用 730 天历史，3 个共同窗口 | [指标](round4/benchmark/metrics.csv) · [配对](round4/benchmark/paired.csv) · [逐轮曲线](round4/benchmark/curves.png) |
+
+第四轮工单和峰谷消融的代码见 [round4](../round4/)，待实验与汇总完成后再纳入结果索引。逐轮 CSV 是开发窗口误差的聚合记录，模型最终排名使用各窗口最终预测得分。

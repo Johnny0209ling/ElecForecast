@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "audit_run": "outputs/data_audit/20261215T080110Z_0fc2d755",
+  "assumptions_file": "configs/project_assumptions.json",
+  "output_root": "outputs/validation_protocol",
+  "forecast_days": 10,
+  "frequency_minutes": 15,
+  "minimum_history_days": 180,
+  "development_origins": {"start": "2019-01-01", "end": "2021-06-01", "frequency": "MS"},
+  "confirmation_origins": ["2021-07-01", "2021-07-11", "2021-07-21", "2021-08-01", "2021-08-11", "2021-08-21"],
+  "final_origin": "2021-09-01",
+  "inner_offsets_days": [40, 20],
+  "seed": 42,
+  "evaluation_status": "retrospective_not_new_blind_test",
+  "primary_metric": "mean_window_RMSE",
+  "tie_breakers": ["mean_window_WAPE_pct", "model_id"],
+  "replacement_policy": {
+    "reference": "fixed_tree_baseline_to_be_established_in_5_1",
+    "primary": "strictly_lower_mean_window_RMSE",
+    "non_regression_metrics": ["mean_window_WAPE_pct", "worst_window_RMSE", "daily_max_MAE_kw", "daily_min_MAE_kw", "peak_time_MAE_min", "valley_time_MAE_min"],
+    "numerical_tolerance": 1e-9,
+    "if_tradeoff": "retain_reference_for_automatic_selection_and_report_candidate_tradeoff_separately",
+    "confirmation_use": "report_frozen_route_without_reselection"
+  }
+}

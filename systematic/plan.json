@@ -1,0 +1,37 @@
+{
+  "predecessor": "20261216T164926+0800_controlled_941c7774",
+  "seed": 42,
+  "threads": 4,
+  "epochs": 300,
+  "windows": ["development_20200101", "development_20200401", "development_20200701", "development_20201001"],
+  "scale_windows": ["development_20200401", "development_20200701", "development_20201001"],
+  "scale_models": ["mlp27", "tide2_plain"],
+  "history_days": [180, 365, 730],
+  "point_batch": 1024,
+  "models": {
+    "mlp27": {"family":"MLP", "features":27},
+    "tide2_plain": {"family":"TiDE", "projection":2, "norm":false, "candidate":true},
+    "nlinear": {"family":"NLinear"},
+    "dlinear": {"family":"DLinear"},
+    "tcn": {"family":"TCN"},
+    "nlinear_x": {"family":"NLinear","exogenous":true},
+    "dlinear_x": {"family":"DLinear","exogenous":true},
+    "tcn_x": {"family":"TCN","exogenous":true},
+    "mlp19": {"family":"MLP","features":19},
+    "tide8_norm": {"family":"TiDE","projection":8,"norm":true,"candidate":true},
+    "tide8_plain": {"family":"TiDE","projection":8,"norm":false,"candidate":true},
+    "tide16_norm": {"family":"TiDE","projection":16,"norm":true,"candidate":true},
+    "tide16_plain": {"family":"TiDE","projection":16,"norm":false,"candidate":true},
+    "tide2_skip": {"family":"TiDE","projection":2,"norm":true,"skip":true,"candidate":true}
+  },
+  "backbones": ["mlp27","tide2_plain","nlinear","dlinear","tcn","nlinear_x","dlinear_x","tcn_x"],
+  "representation": ["mlp19","tide8_norm","tide8_plain","tide16_norm","tide16_plain","tide2_skip"],
+  "reuse_v2": ["tide_weight_decay","event_only","extrema_only","event_extrema"],
+  "feature_pairs": [
+    ["mlp19","mlp27"], ["tide_weight_decay","tide2_plain"], ["tide_weight_decay","tide2_skip"],
+    ["tide_weight_decay","tide8_norm"], ["tide_weight_decay","tide16_norm"],
+    ["tide8_norm","tide8_plain"], ["tide16_norm","tide16_plain"],
+    ["tide2_plain","tide8_plain"], ["tide2_plain","tide16_plain"],
+    ["nlinear","nlinear_x"], ["dlinear","dlinear_x"], ["tcn","tcn_x"]
+  ]
+}

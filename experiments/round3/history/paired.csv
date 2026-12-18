@@ -1,0 +1,5 @@
+﻿control,candidate,reduction_pct,wins,windows
+mlp27_365d,mlp27_180d,11.40251238170109,2,3
+mlp27_365d,mlp27_730d,4.537654567898919,2,3
+tide2_plain_365d,tide2_plain_180d,-15.23409006132368,0,3
+tide2_plain_365d,tide2_plain_730d,4.574494019163877,2,3

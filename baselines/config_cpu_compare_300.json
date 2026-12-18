@@ -1,0 +1,78 @@
+{
+  "experiment_version": "cpu_fixed_300_seasonal_comparison_v1",
+  "protocol_run": "outputs/validation_protocol/20261215T101141Z_c4732ce0",
+  "output_root": "outputs/baseline_experiments",
+  "seed": 42,
+  "threads": 4,
+  "device": "cpu",
+  "training": {
+    "history_days": 365,
+    "origin_stride_days": 10,
+    "warmup_days": 28
+  },
+  "selection_mode": "fixed_parameters_no_search_no_early_stopping",
+  "development_curve_policy": "evaluation_only_no_parameter_updates_no_best_iteration_selection",
+  "models": {
+    "seasonal_day": {},
+    "seasonal_week": {},
+    "multiweek_mean": {
+      "weeks": 4
+    },
+    "ridge": {
+      "alpha": 1.0,
+      "solver": "svd"
+    },
+    "lightgbm": {
+      "n_estimators": 300,
+      "learning_rate": 0.03,
+      "max_depth": 6,
+      "num_leaves": 31,
+      "reg_lambda": 3.0,
+      "subsample": 1.0,
+      "colsample_bytree": 1.0
+    },
+    "xgboost": {
+      "n_estimators": 300,
+      "learning_rate": 0.03,
+      "max_depth": 6,
+      "reg_lambda": 3.0,
+      "subsample": 1.0,
+      "colsample_bytree": 1.0
+    },
+    "catboost": {
+      "iterations": 300,
+      "learning_rate": 0.03,
+      "depth": 6,
+      "l2_leaf_reg": 3.0,
+      "bootstrap_type": "No",
+      "random_strength": 0.0
+    },
+    "sarimax_fourier": {
+      "ar_order": 1,
+      "maxiter": 300
+    }
+  },
+  "aliases": {
+    "lightgbm_fixed": "lightgbm"
+  },
+  "logging": {
+    "iteration_log_interval": 100,
+    "save_loss_plots": true,
+    "save_prediction_plots": true
+  },
+  "notes": [
+    "User update: future boosting experiments use exactly 300 rounds, no early stopping; completed 1000-round runs remain historical results.",
+    "Common boosting settings are aligned; algorithm-specific parameter semantics and tree structures are not identical.",
+    "Ridge is closed-form, rules do not train, SARIMAX iterations optimize likelihood and stop on convergence.",
+    "This is a fixed-parameter development baseline run, not a fully tuned final comparison.",
+    "The fixed LightGBM reference equals this run's LightGBM configuration; alias logs identify shared results and rankings count it once.",
+    "Predeclared four seasonal development origins matched to the TiDE optimization batch; not the complete 30-window main comparison."
+  ],
+  "experiment_scope": "seasonal_development_pilot",
+  "windows": [
+    "development_20200101",
+    "development_20200401",
+    "development_20200701",
+    "development_20201001"
+  ]
+}

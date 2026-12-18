@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "adopted_date": "2026-12-15",
+  "status": "adopted_by_user",
+  "additional_business_data_expected": false,
+  "order_states": ["开", "全开", "半开"],
+  "order_state_interpretation": "categorical_labels_only",
+  "order_time_interpretation": "event_marker_for_exact_15min_load_point",
+  "order_duration_policy": "no_forward_fill_no_inferred_interval",
+  "order_effect_policy": "learn_from_training_history_no_fixed_multiplier_or_forced_zero",
+  "no_order_interpretation": "no_record_not_verified_normal_operation",
+  "future_weather_availability": "provided_target_dates_known_at_forecast_origin",
+  "future_order_availability": "provided_planned_events_known_at_forecast_origin",
+  "unexplained_load_changes": "retain_observed_labels_no_unverified_repair_or_deletion",
+  "historical_validation_status": "retrospective_not_new_blind_test",
+  "future_external_data_required_for_current_project": false,
+  "note": "Project assumptions, not confirmed business facts. Later pipelines must explicitly load or record this configuration; adding this file alone does not modify existing scripts or historical outputs."
+}

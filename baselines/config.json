@@ -1,0 +1,18 @@
+{
+  "protocol_run": "outputs/validation_protocol/20261215T101141Z_c4732ce0",
+  "output_root": "outputs/baselines",
+  "seed": 42,
+  "threads": 4,
+  "training": {"history_days": 365, "origin_stride_days": 10, "warmup_days": 28},
+  "models": {
+    "seasonal_day": [{}],
+    "seasonal_week": [{}],
+    "multiweek_mean": [{"weeks": 4}],
+    "ridge": [{"alpha": 1.0}, {"alpha": 100.0}],
+    "lightgbm_fixed": [{"n_estimators": 200, "num_leaves": 15, "learning_rate": 0.05}],
+    "lightgbm": [{"n_estimators": 200, "num_leaves": 15, "learning_rate": 0.05}, {"n_estimators": 400, "num_leaves": 31, "learning_rate": 0.03}],
+    "xgboost": [{"n_estimators": 200, "max_depth": 4, "learning_rate": 0.05}, {"n_estimators": 400, "max_depth": 6, "learning_rate": 0.03}],
+    "catboost": [{"iterations": 200, "depth": 5, "learning_rate": 0.05}, {"iterations": 400, "depth": 6, "learning_rate": 0.03}],
+    "sarimax_fourier": [{"ar_order": 1, "maxiter": 200}, {"ar_order": 2, "maxiter": 200}]
+  }
+}

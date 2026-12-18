@@ -1,0 +1,145 @@
+{
+  "experiment_version": "tide_optimization_batch_v1",
+  "protocol_run": "outputs/validation_protocol/20261215T101141Z_c4732ce0",
+  "output_root": "outputs/backbone_pilot",
+  "seed": 42,
+  "threads": 4,
+  "device": "cpu",
+  "windows": [
+    "development_20200101",
+    "development_20200401",
+    "development_20200701",
+    "development_20201001"
+  ],
+  "training": {
+    "history_days": 365,
+    "context_days": 14,
+    "origin_stride_days": 1,
+    "warmup_days": 28
+  },
+  "architecture": {
+    "width": 64,
+    "encoder_layers": 2,
+    "decoder_layers": 2,
+    "projection_dim": 4,
+    "decoder_dim": 4,
+    "temporal_hidden": 16,
+    "dropout": 0.1,
+    "event_hidden": 32
+  },
+  "optimizer": {
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 16,
+    "gradient_clip": 1.0,
+    "max_epochs": 300,
+    "early_stopping": false,
+    "scheduler": "constant",
+    "schedule_epochs": 300,
+    "minimum_learning_rate": 1e-05
+  },
+  "models": {
+    "tide_small": {
+      "event_branch": false,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0,
+      "role": "baseline",
+      "model_family": "tide_small"
+    },
+    "tide_event_extrema": {
+      "event_branch": true,
+      "daily_max_weight": 0.1,
+      "daily_min_weight": 0.1,
+      "role": "candidate",
+      "model_family": "tide_event_extrema"
+    },
+    "tide_small_stable": {
+      "event_branch": false,
+      "daily_max_weight": 0.0,
+      "daily_min_weight": 0.0,
+      "role": "baseline",
+      "model_family": "tide_small",
+      "optimizer_overrides": {
+        "learning_rate": 0.0003,
+        "scheduler": "cosine",
+        "schedule_epochs": 300,
+        "minimum_learning_rate": 1e-05
+      }
+    },
+    "tide_event_extrema_stable": {
+      "event_branch": true,
+      "daily_max_weight": 0.1,
+      "daily_min_weight": 0.1,
+      "role": "candidate",
+      "model_family": "tide_event_extrema",
+      "optimizer_overrides": {
+        "learning_rate": 0.0003,
+        "scheduler": "cosine",
+        "schedule_epochs": 300,
+        "minimum_learning_rate": 1e-05
+      }
+    },
+    "tide_event_extrema_periodic": {
+      "event_branch": true,
+      "daily_max_weight": 0.1,
+      "daily_min_weight": 0.1,
+      "role": "candidate",
+      "model_family": "tide_event_extrema",
+      "optimizer_overrides": {
+        "learning_rate": 0.0003,
+        "scheduler": "cosine",
+        "schedule_epochs": 300,
+        "minimum_learning_rate": 1e-05
+      },
+      "training_overrides": {
+        "reference_features": true
+      }
+    },
+    "tide_event_extrema_compact": {
+      "event_branch": true,
+      "daily_max_weight": 0.03,
+      "daily_min_weight": 0.03,
+      "role": "candidate",
+      "model_family": "tide_event_extrema",
+      "optimizer_overrides": {
+        "learning_rate": 0.0003,
+        "scheduler": "cosine",
+        "schedule_epochs": 300,
+        "minimum_learning_rate": 1e-05
+      },
+      "training_overrides": {
+        "reference_features": true
+      },
+      "auxiliary_warmup_epochs": 50,
+      "auxiliary_ramp_epochs": 50,
+      "architecture_overrides": {
+        "width": 32,
+        "encoder_layers": 1,
+        "decoder_layers": 1,
+        "linear_residual_rank": 32
+      }
+    }
+  },
+  "epoch_selection": "fixed_epochs_no_search",
+  "evaluation_logging": "outer_after_each_epoch_diagnostic_only",
+  "checkpoint_policy": "candidate_only_final_per_window_run_with_optimizer_and_transform",
+  "save_weights_for_models": [
+    "tide_event_extrema",
+    "tide_event_extrema_stable",
+    "tide_event_extrema_periodic",
+    "tide_event_extrema_compact"
+  ],
+  "sample_weighting": "inverse_training_point_and_complete_day_overlap_counts",
+  "reference_run": "outputs/baseline_experiments/_comparisons/20261215T215235+0800_9ea08af1",
+  "notes": [
+    "User requirement: exactly 300 epochs, no early stopping, no automatic best-epoch selection.",
+    "Outer evaluation is logged each epoch but never changes gradients, schedule, epoch count or saved-model selection.",
+    "Only four candidate versions save final weights and optimizer state; original and stable standard-TiDE baselines retain logs/predictions/metrics only.",
+    "This file changes future runs only; previous inner-selected experiments remain historical snapshots.",
+    "Smoke is an explicit execution check using 3 epochs, never a scientific fixed-300 result.",
+    "Six predeclared versions on four seasonal development origins, 24 fits, all fixed at 300 epochs.",
+    "Stable pairs align training recipe; periodic and compact are cumulative development candidates, not single-module ablation evidence.",
+    "Periodic versions use four-week past-only references in addition to the 14-day raw context; input information differs and is disclosed.",
+    "Compact version uses rank-32 global mapping, width32, one encoder/decoder block, extrema weights .03 and a fixed 50-epoch warmup plus 50-epoch ramp."
+  ]
+}

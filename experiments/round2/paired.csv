@@ -1,0 +1,11 @@
+﻿stage,anchor,candidate,windows,anchor_mean_RMSE,candidate_mean_RMSE,RMSE_reduction_pct,windows_won,windows_tied
+1_capacity_regularization,tide_control,tide_capacity,4,23695.93155755067,20044.834766563294,15.408116714550346,4,0
+1_capacity_regularization,tide_capacity,tide_weight_decay,4,20044.834766563294,19925.134237926155,0.5971639578531751,4,0
+1_capacity_regularization,tide_capacity,tide_dropout,4,20044.834766563294,21659.51881313069,-8.055362218604278,2,0
+2_periodic_correction,tide_weight_decay,periodic_input,4,19925.134237926155,33936.95328383668,-70.32233197827078,0,0
+2_periodic_correction,periodic_input,periodic_residual,4,33936.95328383668,25861.030011672876,23.79684235240458,3,0
+2_periodic_correction,periodic_residual,periodic_bounded,4,25861.030011672876,22993.75005500226,11.087261239697,3,0
+3_event_extrema_factorial,tide_weight_decay,event_only,4,19925.134237926155,19030.58188468354,4.489567510867232,2,0
+3_event_extrema_factorial,tide_weight_decay,extrema_only,4,19925.134237926155,20157.9878319213,-1.1686425356769892,2,0
+3_event_extrema_factorial,event_only,event_extrema,4,19030.58188468354,18735.491143292747,1.550613340038176,2,0
+3_event_extrema_factorial,extrema_only,event_extrema,4,20157.9878319213,18735.491143292747,7.056739494484409,3,0

@@ -1,0 +1,17 @@
+{
+  "reference": "20261216T235650+0800_systematic_42cdf0e7",
+  "settings_sha256": "fa22fefce10ca169bc730975939e76200dac5abea05f5ca69f7dac5557ad74b2",
+  "windows": ["development_20200401", "development_20200701", "development_20201001"],
+  "history_days": 730,
+  "seed": 42, "threads": 4, "epochs": 300, "early_stopping": false,
+  "benchmark": ["catboost", "lightgbm", "xgboost", "tcn_x"],
+  "reuse": "tide2_plain",
+  "ablation": {
+    "tide2_event": {"event": true, "max_weight": 0.0, "min_weight": 0.0},
+    "tide2_extrema": {"event": false, "max_weight": 0.03, "min_weight": 0.03},
+    "tide2_both": {"event": true, "max_weight": 0.03, "min_weight": 0.03}
+  },
+  "primary": "mean_window_RMSE_kw",
+  "selection": "development_only_no_confirmation_no_test_no_best_epoch",
+  "tree_origins": "73 ten-day blocks anchored at cutoff minus 730 days"
+}
