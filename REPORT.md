@@ -1,16 +1,25 @@
-# 中短期电力负荷预测项目｜阶段成果与方法说明
+# 中短期电力负荷预测项目｜实验总报告
 
 **更新至 2026 年 12 月 18 日 · 覆盖前三轮及第四轮同历史对照**
 
 项目要解决的问题是，站在 2021 年 9 月 1 日零点，利用此前的负荷记录、题设天气和计划工单，一次预测该地区随后 10 天的负荷。每 15 分钟输出一个功率值，每天 96 点，共 960 点。还要从每天的曲线提取最大、最小负荷及各自出现的时间，形成 10 行日极值表。
 
-**当前已完成历史数据治理和第三轮开发实验，尚未冻结最终模型。** 统一使用 365 天训练历史的四窗对比中，CatBoost 平均 RMSE 最低，为 16,670 kW。深度模型中，带外生特征的 TCN 为 17,409 kW，去掉二维投影后归一化的小型 TiDE 为 17,604 kW。两者均值得保留。更长历史对 TiDE 有帮助，仍需给树模型同样的历史长度再比较。
-
-第四轮已完成 730 天同历史对照。使用 4 月、7 月、10 月三个共同窗口时，LightGBM 的平均 RMSE 为 15,634 kW，小型 TiDE 为 18,029 kW。工单与峰谷消融在整理本发布版时仍在运行。见[第四轮聚合指标](experiments/round4/benchmark/metrics.csv)。
+在已完成的第四轮同条件对照里，五个模型都使用 730 天训练历史。2020 年 4、7、10 月三个窗口上，LightGBM 的平均 RMSE 最低，为 **15,634 kW**，小型 TiDE 为 **18,029 kW**。工单与峰谷消融仍在运行。最终模型尚未冻结。[第四轮聚合指标](experiments/round4/benchmark/metrics.csv)
 
 > 仓库提供代码、合成演示和已完成实验的汇总。原始附件、工单明细、逐点预测、模型权重和训练日志由数据持有方在本地保管。下文的输出文件名和目录是本地查找说明。随仓库分发的文件见[实验索引](experiments/README.md)。九月负荷模板没有实测标签。
 
 ## 一、任务进度
+
+### 各阶段的问题与决定
+
+| 阶段 | 当时想解决的问题和做法 | 结果推动了什么决定 |
+|---|---|---|
+| 原始演示、审计与探索分析 | 原始演示用固定 LightGBM 验证了十天预测流程。随后统一时间轴、核验缺失和工单、建立固定的回测窗口 | 1,277 个历史零负荷点均匹配同刻工单。保留观测值，引入工单特征，并单独评价峰谷 |
+| 传统基线与 TiDE 试验 | 先用规则、线性模型、SARIMAX 和提升树建立参照，再检查小型 TiDE 能否利用历史负荷和外生变量 | 传统基线 30 窗以 LightGBM 的 17,281 kW 最低。TiDE 初步联合方案较自身基础版只改善 0.60%，促使后续固定轮次并核查各模块。[传统基线](experiments/baselines-30-windows/metrics.csv) · [TiDE 试验](experiments/tide-pilot/metrics.csv) |
+| 第一轮 | 统一为固定 300 轮、无早停，在相同四窗比较树模型，并探索六种 TiDE 方案 | 32 次传统方法拟合全部完成。CatBoost 为 16,670 kW。深度探索在 8 次完整拟合后停止，后续改为逐组验证。[传统基线结果](experiments/baselines-300-rounds/metrics.csv) |
+| 第二轮 | 分别检查模型容量、正则化、周期修正、工单分支和峰谷损失 | 缩减容量的设置使 RMSE 从 23,696 降至 20,045 kW。周期修正均落后于对应对照。工单与峰谷联合降至 18,735 kW，但对无工单时点改善有限，推动下一轮检查骨干和数据量。[结果](experiments/round2/metrics.csv) |
+| 第三轮 | 比较骨干、180/365/730 天训练历史，以及天气、日历、工单和 TiDE 特征投影 | 在 365 天四窗对照中，TCN 和 TiDE 分别为 17,409 和 17,604 kW。移除二维投影层归一化使 TiDE 改善 11.65%。730 天 TiDE 在三窗达到 18,029 kW，促使第四轮也给树模型 730 天历史。[骨干](experiments/round3/backbones/metrics.csv) · [历史长度](experiments/round3/history/metrics.csv) · [特征](experiments/round3/features/metrics.csv) |
+| 第四轮 | 将五个模型的训练历史统一为 730 天，并在改进后的 TiDE 上复测工单分支和峰谷损失 | 同条件下 LightGBM 平均 RMSE 最低。TiDE 在 7 月窗口领先，但跨窗均值落后。联合消融结果待完整训练和核验。[基准对照](experiments/round4/benchmark/metrics.csv) |
 
 ### 与任务书五项工作的对应关系
 
@@ -171,7 +180,7 @@
 
 四组都能读取工单基础特征，表中开关只控制额外分支。联合版本在 **43 个工单点**上的合并 RMSE 从对照的 61,043 降至 11,575 kW，在 **3,797 个无记录点**上只从 19,670 降至 19,621 kW。工单分支解决了部分低谷问题，但绝大多数时点上的改善有限。因此第三轮把重点转到骨干、历史长度和特征表达。
 
-## 五、第三轮 v3 的系统实验与选型依据
+## 五、第三、四轮的系统实验与选型依据
 
 本轮于 2026 年 12 月 17 日 08:18 完成。共 **68 次新拟合**，包括骨干 32 次、数据规模 12 次、特征表达 24 次。每次 300 个 epoch。第三轮四窗综合表纳入 14 组新设置、4 组第二轮模型和 8 种传统方法，共 26 组。重复使用的结果只计一次，数据规模实验单列。
 
@@ -255,6 +264,22 @@ TiDE 从 365 天扩至 730 天，平均 RMSE 下降 **4.57%**。7 月从 19,288 
 
 **结果位置**　综合排名图（`ranking_*.png`） · 逐轮总图（`all_curves_*.png`） · 配对改善与胜窗数（`paired_*.csv`） · 训练与敏感性表（`training_and_sensitivity_*.csv`） · 逐轮原始汇总（`curves_*.csv`）
 
+### 5.4 第四轮 v4 · 730 天同条件对照与 TiDE 消融
+
+第三轮的 730 天 TiDE 低于 365 天 CatBoost。为检查树模型也获得同等历史后排名是否变化，第四轮在 4、7、10 月三个共同窗口训练 CatBoost、LightGBM、XGBoost 和 TCN，共新增 12 次拟合，复用第三轮三个 730 天 TiDE 基础版结果。各模型使用同一训练标签时间范围、300 轮和统一回测口径。提升树和序列模型的样本组织与参数更新次数各有差异。[第四轮计划](round4/plan.json)
+
+| 模型 | 平均 RMSE（kW） | 平均 MAE（kW） | 平均 MAPE |
+|---|---:|---:|---:|
+| LightGBM | **15,634** | 10,318 | 7.10% |
+| XGBoost | 15,793 | 10,382 | 7.12% |
+| CatBoost | 16,565 | **10,209** | **7.03%** |
+| 小型 TiDE | 18,029 | 11,628 | 7.82% |
+| TCN 加外生变量 | 20,004 | 14,116 | 9.02% |
+
+730 天条件下，小型 TiDE 的平均 RMSE 比 LightGBM 高约 15.32%。逐窗看，TiDE 在 7 月达到 16,526 kW，优于同窗三个树模型。LightGBM 的日最小负荷 MAE 为 4,152 kW，小型 TiDE 为 7,700 kW。小型 TiDE 的峰、谷出现时刻误差平均为 190、16.5 分钟，LightGBM 分别为 236、47.5 分钟。选型需同时考虑逐点误差、峰谷数值与时刻。[汇总 CSV](experiments/round4/benchmark/metrics.csv) · [配对差异](experiments/round4/benchmark/paired.csv) · [逐轮曲线](experiments/round4/benchmark/curves.png)
+
+消融阶段使用同一个去投影层归一化的小型 TiDE，比较基础版、仅开启工单分支、仅加入峰谷损失和两个改动同时开启。工单分支在有记录的时点追加学习得到的修正，峰谷损失项分别加权每日最大和最小负荷误差。除已完成的基础版外，共新增 9 次训练。各变体完整结果将在所有窗口完成后汇总。
+
 ## 六、本地运行结果与代码入口
 
 以下路径相对于项目根目录，`<id>` 代表本次生成的运行编号。各批次分开保存。
@@ -266,6 +291,7 @@ TiDE 从 365 天扩至 730 天，平均 RMSE 下降 **4.57%**。7 月从 19,288 
 | 传统基线与初期深度试验 | `outputs/baseline_experiments/_comparisons/<id>/` 与 `outputs/backbone_pilot/_comparisons/<id>/` |
 | 第二轮 | `outputs/controlled_experiments/_comparisons/<id>/reports/`，各模型产物在 `outputs/controlled_experiments/<模型名>/<id>/` |
 | 第三轮 | `outputs/systematic_experiments/<id>/reports/` 下依次为 `backbones`、`scale` 和 `representation`。模型记录位于批次目录的同名模型子目录 |
+| 第四轮 | `outputs/round4/<id>/reports/` 下的 `benchmark` 和 `ablation`。发布版同步已核验的聚合结果，见[实验索引](experiments/README.md) |
 
 单次拟合的 `fit_*.log` 和 `loss_*.csv` 记录训练过程。`prediction_*.csv`、`extrema_*.csv`、`metrics_*.json` 分别给出逐点预测、日极值和评分。`success_*.json` 保存文件校验值。
 
@@ -281,17 +307,18 @@ TiDE 从 365 天扩至 730 天，平均 RMSE 下降 **4.57%**。7 月从 19,288 
 | 基线与 CPU 实验 | [模型定义](baselines/models.py) · [CPU 模型](baselines/cpu_models.py) · [训练与汇总](baselines/cpu_experiment.py) · [300 轮配置](baselines/config_cpu_compare_300.json) |
 | TiDE 与第二轮 | [模型结构](baselines/deep/models.py) · [训练循环](baselines/deep/train.py) · [变体设置](baselines/deep/variants.py) · [四阶段执行](baselines/deep/controlled.py) · [分层报告](baselines/deep/controlled_report.py) |
 | 第三轮 | [启动环境](systematic/launch.py) · [顺序执行与恢复](systematic/queue.py) · [模型结构](systematic/networks.py) · [训练与权重核验](systematic/fitting.py) · [报告生成](systematic/report.py) |
+| 第四轮 | [训练与消融实现](round4/fit.py) · [运行顺序](round4/run.py) · [报告生成](round4/report.py) |
 | 质量检查 | [自动测试目录](tests/) · [时间边界测试](tests/test_validation_protocol.py) · [第二轮测试](tests/test_controlled_followup.py) · [第三轮测试](tests/test_systematic_forecast.py) |
 
 新流程采用 Python 3.12 环境。依赖分别见[传统模型依赖](baselines/requirements.txt)、[深度模型依赖](baselines/deep/requirements.txt)和[绘图依赖](requirements-diagnostics.txt)。第三轮使用 PyTorch 2.9.1、NumPy 2.3.5、pandas 2.3.3、Matplotlib 3.10.8。优化器为 AdamW，学习率由 0.0003 余弦衰减至 0.00001，权重衰减 0.001。序列批量为 16 个窗口，逐点 MLP 批量为 1,024 行。
 
 ## 七、下一步工作与交付条件
 
-以下是根据目前证据提出的工作顺序，**尚未启动第四轮训练**。
+第四轮同历史对照已完成，消融仍在运行。后续验证以完整消融结果为依据。
 
-1. **补齐同条件主对比。** 给 CatBoost、LightGBM、外生版 TCN 和小型 TiDE 同样的训练历史，在相同可用起点重跑。分别报告 365 天、730 天结果，以及固定更新次数时的差异。长历史所需的预热数据限制了可用窗口，不能直接沿用全部早期起点。
+1. **验证全部可用历史和 28 天输入。** 先固定 14 天输入，在相同起点比较 730 天与全部可用训练历史，树模型采用相同的历史范围。再固定训练历史，比较序列模型的 14 天与 28 天输入。保留训练前的 28 天预热数据。
 2. **扩大验证。** 在可用的更多月份和多个随机种子上复核候选，报告平均、最差窗口、分季节及峰谷表现。完整 30 窗比较需统一可执行的历史策略，另列长历史共同子集。保留固定 LightGBM 作为协议参考，CatBoost 作为当前四窗最强对照。
-3. **主方案确定后再做针对性消融。** 在选定骨干上分别启用工单修正与峰谷损失，拆分天气、日历和工单组的贡献，检查无工单时点是否退化。第二轮和第三轮的单项收益不能直接相加。
+3. **复查场景取舍。** 根据第四轮完整消融核对工单时点、无记录时点和每日峰谷。若选型仍取决于某组特征的贡献，再分别验证天气、日历和工单输入。
 4. **冻结方案并核验。** 按预定规则检查平均 RMSE、WAPE、最差窗及每日峰谷误差。若存在明显取舍，记录依据后再选型。路线冻结后使用 2021 年 7—8 月六个末段窗口核验，记录结果，不用其分数反复选模型。
 5. **生成九月交付文件。** 按冻结方案使用 2021-09-01 之前的合法历史重训，输出 9 月 1 日 00:00 至 9 月 10 日 23:45 的 960 个非负预测，校验无重复、无缺点。按日提取 10 行峰谷及出现时间，并逐日与 96 点曲线核对。最终精度说明引用历史回测和末段核验，明确九月真值缺失。
 6. **整理交付材料。** 将新流程整合到可执行 Notebook、项目报告、答辩 PPT 和使用说明，随附数据字典、参数、依赖、结果索引和复现步骤。未经登记的突发事件、天气预报偏差与工单状态变化仍可能影响结果，实际调度使用前需要专业复核。
