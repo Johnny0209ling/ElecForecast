@@ -18,7 +18,7 @@ python -m venv .venv
 
 ## 第四轮同条件对照
 
-三个模型比较窗口从 2020 年 4 月、7 月、10 月的第一天开始。各方案使用最近 730 天的训练范围，结果为逐窗等权平均。以下为已完成的骨干对照。TiDE 工单和峰谷消融在本次整理时仍在运行。
+三个回测窗口从 2020 年 4 月、7 月、10 月的第一天开始。各方案使用最近 730 天的训练范围，结果为逐窗等权平均。下表列出骨干对照，TiDE 工单和峰谷消融的完整结果见[实验总报告](REPORT.md)。
 
 | 模型 | RMSE（kW） | MAE（kW） | MAPE |
 |---|---:|---:|---:|
@@ -32,6 +32,19 @@ python -m venv .venv
 
 项目公开包提供实验汇总和确定性合成示例。实测负荷、工单明细、逐点预测、权重和运行环境由数据持有方在本地管理。九月预测任务的目标值为空，表内指标来自历史回测。
 
+## 节假日特征实验
+
+在第四轮 TiDE 工单版上加入是否放假、是否调休上班和假期日序，三个窗口的 RMSE 均改善，平均从 17,719 降至 **15,666 kW**。LightGBM 也测试了同组特征。各方案继续使用 730 天训练历史、300 轮和最终权重。
+
+| 模型 | 原版 RMSE（kW） | 加节假日 RMSE（kW） | 相对自身改善 |
+|---|---:|---:|---:|
+| TiDE 工单版 | 17,719 | **15,666** | 11.59% |
+| LightGBM | 15,634 | **13,302** | 14.92% |
+
+加节假日的 TiDE 相对原 LightGBM，平均 RMSE 高 0.21%，MAE 低 6.18%。三窗单种子开发结果仍需更多历史窗口验证。
+
+[节假日实验报告](experiments/holiday_calendar/report.md) · [对比图](experiments/holiday_calendar/comparison.png) · [日历特征代码](holiday_experiment/features.py) · [放假安排与来源](holiday_experiment/calendar.json)
+
 ## 代码入口
 
 | 功能 | 入口 |
@@ -41,4 +54,5 @@ python -m venv .venv
 | 基线与特征 | [baselines/](baselines/) |
 | 第三轮模型比较 | [systematic/](systematic/) |
 | 第四轮同历史对照与消融 | [round4/](round4/) |
+| 节假日特征与训练 | [holiday_experiment/](holiday_experiment/) |
 | 合成数据演示 | [scripts/demo.py](scripts/demo.py) |

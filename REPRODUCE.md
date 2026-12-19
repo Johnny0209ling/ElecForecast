@@ -36,4 +36,10 @@ conda run -n elecforecast python -m scripts.demo
 
 ## 历史实验范围
 
+节假日模型的入口为 `python -m holiday_experiment.run`，短程检查入口为 `python -m holiday_experiment.run --smoke`。该运行器从第四轮批次加载模型设置和原版预测，执行前需备齐其所引用的本地上游产物。默认路径见 [run.py](holiday_experiment/run.py) 中的 `PARENT`。
+
+[calendar.json](holiday_experiment/calendar.json)记录 2018—2021 年全国性放假、调休及官方通知链接。每个训练样本按自己的预测起点筛选已经公布的安排。元旦等跨年假期和 2019 年劳动节、2020 年春节的调整均按公告版本处理。日历区域是对数据所在地的项目假设。
+
+查看模型对照无需启动训练，直接打开[节假日结果](experiments/holiday_calendar/report.md)即可。只有新生成的特征投影参数以零初始化，原有 TiDE 骨干初始化保持与第四轮相同。LightGBM 使用三列追加输入，TiDE 通过线性映射把日历信息并入二维投影。
+
 [实验结果](experiments/README.md)与[项目报告](REPORT.md)可直接用于检查已完成批次的结论。第二至第四轮的运行器保留了原批次的完整性检查。它们依赖本地的审计、基线和前一轮产物，校验配置、预测及文件指纹。仅克隆仓库可执行这里的合成示例和测试。重放真实历史实验还需持有授权数据及对应的上游产物或重建它们。

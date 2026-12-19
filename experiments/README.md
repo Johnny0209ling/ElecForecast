@@ -12,5 +12,6 @@
 | 第三轮数据规模 | 180、365、730 天历史，3 个共同窗口 | [指标](round3/history/metrics.csv) · [配对](round3/history/paired.csv) |
 | 第三轮特征 | 四窗综合对照与归一化、投影维度和外生特征实验 | [指标](round3/features/metrics.csv) · [逐轮曲线](round3/features/curves.png) |
 | 第四轮同历史对照 | 所有模型使用 730 天历史，3 个共同窗口 | [指标](round4/benchmark/metrics.csv) · [配对](round4/benchmark/paired.csv) · [逐轮曲线](round4/benchmark/curves.png) |
+| 节假日特征对照 | TiDE 工单版与 LightGBM，730 天历史，3 个共同窗口 | [报告](holiday_calendar/report.md) · [均值](holiday_calendar/summary.csv) · [逐窗](holiday_calendar/window_metrics.csv) · [配对](holiday_calendar/paired.csv) · [日历分组](holiday_calendar/by_calendar_group.csv) · [图](holiday_calendar/comparison.png) |
 
-第四轮工单和峰谷消融的代码见 [round4](../round4/)，待实验与汇总完成后再纳入结果索引。逐轮 CSV 是开发窗口误差的聚合记录，模型最终排名使用各窗口最终预测得分。
+第四轮工单和峰谷消融已完成。查看[完整指标](round4/ablation/metrics.csv)、[配对对比](round4/ablation/paired.csv)、[逐轮曲线](round4/ablation/curves.png)和[代码](../round4/)。逐轮 CSV 是开发窗口误差的聚合记录，模型最终排名使用各窗口最终预测得分。

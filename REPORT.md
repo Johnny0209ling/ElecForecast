@@ -1,10 +1,12 @@
 # 中短期电力负荷预测项目｜实验总报告
 
-**更新至 2026 年 12 月 18 日 · 覆盖前三轮及第四轮同历史对照**
+**更新至 2026 年 12 月 19 日 · 覆盖四轮历史回测、模型改进、消融与节假日特征实验**
 
 项目要解决的问题是，站在 2021 年 9 月 1 日零点，利用此前的负荷记录、题设天气和计划工单，一次预测该地区随后 10 天的负荷。每 15 分钟输出一个功率值，每天 96 点，共 960 点。还要从每天的曲线提取最大、最小负荷及各自出现的时间，形成 10 行日极值表。
 
-在已完成的第四轮同条件对照里，五个模型都使用 730 天训练历史。2020 年 4、7、10 月三个窗口上，LightGBM 的平均 RMSE 最低，为 **15,634 kW**，小型 TiDE 为 **18,029 kW**。工单与峰谷消融仍在运行。最终模型尚未冻结。[第四轮聚合指标](experiments/round4/benchmark/metrics.csv)
+第四轮 21 次新增训练已于 2026 年 12 月 18 日 21:31 完成。使用相同的 730 天训练历史和 2020 年 4、7、10 月三个窗口，LightGBM 的平均 RMSE 最低，为 **15,634 kW**。TiDE 的最佳配置仅增加工单分支，平均 RMSE 为 **17,719 kW**。最终模型尚未冻结。[第四轮聚合指标](experiments/round4/ablation/metrics.csv)
+
+随后在同一 TiDE 工单版加入节假日特征，三窗平均 RMSE 降至 **15,666 kW**，是目前已完成的 TiDE 版本中最低的。它与原 LightGBM 的 RMSE 接近，平均 MAE 更低。同样增加节假日输入的 LightGBM 为 **13,302 kW**。[节假日对照](experiments/holiday_calendar/summary.csv)
 
 > 仓库提供代码、合成演示和已完成实验的汇总。原始附件、工单明细、逐点预测、模型权重和训练日志由数据持有方在本地保管。下文的输出文件名和目录是本地查找说明。随仓库分发的文件见[实验索引](experiments/README.md)。九月负荷模板没有实测标签。
 
@@ -19,7 +21,8 @@
 | 第一轮 | 统一为固定 300 轮、无早停，在相同四窗比较树模型，并探索六种 TiDE 方案 | 32 次传统方法拟合全部完成。CatBoost 为 16,670 kW。深度探索在 8 次完整拟合后停止，后续改为逐组验证。[传统基线结果](experiments/baselines-300-rounds/metrics.csv) |
 | 第二轮 | 分别检查模型容量、正则化、周期修正、工单分支和峰谷损失 | 缩减容量的设置使 RMSE 从 23,696 降至 20,045 kW。周期修正均落后于对应对照。工单与峰谷联合降至 18,735 kW，但对无工单时点改善有限，推动下一轮检查骨干和数据量。[结果](experiments/round2/metrics.csv) |
 | 第三轮 | 比较骨干、180/365/730 天训练历史，以及天气、日历、工单和 TiDE 特征投影 | 在 365 天四窗对照中，TCN 和 TiDE 分别为 17,409 和 17,604 kW。移除二维投影层归一化使 TiDE 改善 11.65%。730 天 TiDE 在三窗达到 18,029 kW，促使第四轮也给树模型 730 天历史。[骨干](experiments/round3/backbones/metrics.csv) · [历史长度](experiments/round3/history/metrics.csv) · [特征](experiments/round3/features/metrics.csv) |
-| 第四轮 | 将五个模型的训练历史统一为 730 天，并在改进后的 TiDE 上复测工单分支和峰谷损失 | 同条件下 LightGBM 平均 RMSE 最低。TiDE 在 7 月窗口领先，但跨窗均值落后。联合消融结果待完整训练和核验。[基准对照](experiments/round4/benchmark/metrics.csv) |
+| 第四轮 | 将五个模型的训练历史统一为 730 天，并在改进后的 TiDE 上复测工单分支和峰谷损失 | 仅加工单分支使 TiDE 平均 RMSE 下降 1.72%，但仍比 LightGBM 高 13.34%。联合版在 7 月 RMSE 最低，三个窗口的平均 RMSE 与基础 TiDE 接近。[完整对照和消融](experiments/round4/ablation/metrics.csv) |
+| 节假日特征 | 10 月前两天集中了 TiDE 约 80% 的平方误差，且预测水平偏高。补入预测起点已知的全国放假、调休和假期日序，同时让两种模型做自身前后对照 | TiDE 三窗 RMSE 均下降，平均改善 11.59%。LightGBM 平均改善 14.92%，4 月退化、10 月明显改善。后续继续关注 TiDE 的低谷与 10 月初误差。[报告](experiments/holiday_calendar/report.md) |
 
 ### 与任务书五项工作的对应关系
 
@@ -278,7 +281,37 @@ TiDE 从 365 天扩至 730 天，平均 RMSE 下降 **4.57%**。7 月从 19,288 
 
 730 天条件下，小型 TiDE 的平均 RMSE 比 LightGBM 高约 15.32%。逐窗看，TiDE 在 7 月达到 16,526 kW，优于同窗三个树模型。LightGBM 的日最小负荷 MAE 为 4,152 kW，小型 TiDE 为 7,700 kW。小型 TiDE 的峰、谷出现时刻误差平均为 190、16.5 分钟，LightGBM 分别为 236、47.5 分钟。选型需同时考虑逐点误差、峰谷数值与时刻。[汇总 CSV](experiments/round4/benchmark/metrics.csv) · [配对差异](experiments/round4/benchmark/paired.csv) · [逐轮曲线](experiments/round4/benchmark/curves.png)
 
-消融阶段使用同一个去投影层归一化的小型 TiDE，比较基础版、仅开启工单分支、仅加入峰谷损失和两个改动同时开启。工单分支在有记录的时点追加学习得到的修正，峰谷损失项分别加权每日最大和最小负荷误差。除已完成的基础版外，共新增 9 次训练。各变体完整结果将在所有窗口完成后汇总。
+消融使用同一个去投影层归一化的小型 TiDE。工单分支在有记录的时点追加学习得到的修正，峰谷损失对每日最大、最小负荷误差各加权 0.03。除复用的基础版外，共新增 9 次训练。
+
+| TiDE 版本 | 4 月 RMSE | 7 月 RMSE | 10 月 RMSE | 平均 RMSE | 相对基础版 |
+|---|---:|---:|---:|---:|---|
+| 基础版 | 12,478 | 16,526 | 25,085 | 18,029 | 对照 |
+| 仅加工单分支 | 10,651 | 16,133 | 26,374 | **17,719** | 下降 1.72% |
+| 仅加峰谷损失 | 15,187 | 16,409 | 27,139 | 19,578 | 上升 8.59% |
+| 两项都加 | 10,531 | **15,947** | 27,640 | 18,040 | 上升 0.06% |
+
+仅加工单分支的版本按平均 RMSE 排在 TiDE 之首，在 4 月和 7 月改善、10 月退化。33 个工单记录时点的合并 RMSE 从基础版的 6,964 上升至 7,567 kW，无记录时点也略有上升。两个场景按点合并，与主指标先按窗口评分再等权平均的口径不同。联合版把平均峰时误差从 190 分钟降到 154 分钟，同时谷时误差从 16.5 分钟升到 41 分钟。它在工单点的合并 RMSE 为 6,221 kW，低于基础版，LightGBM 在这组工单点为 5,394 kW。三个窗口使用单一随机种子，结论用于开发筛选。[完整指标](experiments/round4/ablation/metrics.csv) · [配对表](experiments/round4/ablation/paired.csv) · [逐轮曲线](experiments/round4/ablation/curves.png)
+
+### 5.5 节假日特征 · 在同一骨干上改善日历表达
+
+第四轮仅加工单分支的 TiDE 在 10 月 1—2 日明显高估负荷。日历包含星期、月份及周期编码，新增实验将全国性假期作为可用的外生信息，比较 TiDE 和 LightGBM 各自加入三列特征前后的差异。
+
+三列分别是是否放假、是否调休上班、假期第几天。代码中的假期日序除以 8 以缩放数值。TiDE 对历史和未来时刻都读取日历，把三列通过零初始化的线性映射并入已有二维投影。LightGBM 在原 27 列后追加同样三列。训练日期、有效标签、730 天训练范围、TiDE 14 天输入、学习率及 300 轮最终权重与第四轮保持一致。[实现](holiday_experiment/features.py) · [训练](holiday_experiment/run.py)
+
+使用中国大陆全国性安排作为地区假设。日历覆盖 2018—2021 年，并记录公告发布日期。每条训练样本只可使用其预测起点前已经公布的通知，2019 年劳动节调整和 2020 年春节延长按公布版本覆盖原安排。这些输入描述全国日历，具体设备排班由工单和历史数据反映。[日历与官方来源](holiday_experiment/calendar.json)
+
+| 模型 | 4 月 RMSE（kW） | 7 月 RMSE（kW） | 10 月 RMSE（kW） | 平均 RMSE（kW） | 平均 MAE（kW） | 平均 MAPE |
+|---|---:|---:|---:|---:|---:|---:|
+| 原 TiDE 工单版 | 10,651 | 16,133 | 26,374 | 17,719 | 11,367 | 7.68% |
+| TiDE 工单版加节假日 | 9,513 | 15,809 | 21,676 | **15,666** | **9,680** | **6.78%** |
+| 原 LightGBM | 9,390 | 17,457 | 20,054 | 15,634 | 10,318 | 7.10% |
+| LightGBM 加节假日 | 10,179 | 17,306 | 12,421 | **13,302** | **8,437** | **6.03%** |
+
+TiDE 相对自身在 4、7、10 月分别改善 10.69%、2.00%、17.81%，三窗平均改善 11.59%。相对原 LightGBM，平均 RMSE 高 0.21%，MAE 降低 6.18%。加入同样特征后，LightGBM 的平均 RMSE 仍低于 TiDE。比较结果同时受模型结构和信息表达方式影响。
+
+10 月 1—2 日的 TiDE RMSE 从 52,820 降至 44,085 kW，高估仍有较大改善空间。原 LightGBM 从 35,179 降至 18,332 kW。TiDE 的三窗日最高负荷 MAE 从 12,301 降至 8,485 kW，日最低负荷 MAE 从 8,283 降至 7,825 kW。其最低负荷误差仍高于原 LightGBM 的 4,152 kW。[按日历分组结果](experiments/holiday_calendar/by_calendar_group.csv) · [完整指标](experiments/holiday_calendar/window_metrics.csv)
+
+本次完成 6 次新训练与 3 份 TiDE 最终权重的重载核验。三个开发窗口、单种子用于初筛，其他年份假期及更广泛月份上的表现待后续验证。
 
 ## 六、本地运行结果与代码入口
 
@@ -292,6 +325,7 @@ TiDE 从 365 天扩至 730 天，平均 RMSE 下降 **4.57%**。7 月从 19,288 
 | 第二轮 | `outputs/controlled_experiments/_comparisons/<id>/reports/`，各模型产物在 `outputs/controlled_experiments/<模型名>/<id>/` |
 | 第三轮 | `outputs/systematic_experiments/<id>/reports/` 下依次为 `backbones`、`scale` 和 `representation`。模型记录位于批次目录的同名模型子目录 |
 | 第四轮 | `outputs/round4/<id>/reports/` 下的 `benchmark` 和 `ablation`。发布版同步已核验的聚合结果，见[实验索引](experiments/README.md) |
+| 节假日特征 | `outputs/holiday_calendar/<id>/`，发布版结果在 [experiments/holiday_calendar](experiments/holiday_calendar/) |
 
 单次拟合的 `fit_*.log` 和 `loss_*.csv` 记录训练过程。`prediction_*.csv`、`extrema_*.csv`、`metrics_*.json` 分别给出逐点预测、日极值和评分。`success_*.json` 保存文件校验值。
 
@@ -308,13 +342,14 @@ TiDE 从 365 天扩至 730 天，平均 RMSE 下降 **4.57%**。7 月从 19,288 
 | TiDE 与第二轮 | [模型结构](baselines/deep/models.py) · [训练循环](baselines/deep/train.py) · [变体设置](baselines/deep/variants.py) · [四阶段执行](baselines/deep/controlled.py) · [分层报告](baselines/deep/controlled_report.py) |
 | 第三轮 | [启动环境](systematic/launch.py) · [顺序执行与恢复](systematic/queue.py) · [模型结构](systematic/networks.py) · [训练与权重核验](systematic/fitting.py) · [报告生成](systematic/report.py) |
 | 第四轮 | [训练与消融实现](round4/fit.py) · [运行顺序](round4/run.py) · [报告生成](round4/report.py) |
+| 节假日特征 | [日历数据](holiday_experiment/calendar.json) · [特征](holiday_experiment/features.py) · [训练](holiday_experiment/run.py) · [报告](holiday_experiment/report.py) |
 | 质量检查 | [自动测试目录](tests/) · [时间边界测试](tests/test_validation_protocol.py) · [第二轮测试](tests/test_controlled_followup.py) · [第三轮测试](tests/test_systematic_forecast.py) |
 
 新流程采用 Python 3.12 环境。依赖分别见[传统模型依赖](baselines/requirements.txt)、[深度模型依赖](baselines/deep/requirements.txt)和[绘图依赖](requirements-diagnostics.txt)。第三轮使用 PyTorch 2.9.1、NumPy 2.3.5、pandas 2.3.3、Matplotlib 3.10.8。优化器为 AdamW，学习率由 0.0003 余弦衰减至 0.00001，权重衰减 0.001。序列批量为 16 个窗口，逐点 MLP 批量为 1,024 行。
 
 ## 七、下一步工作与交付条件
 
-第四轮同历史对照已完成，消融仍在运行。后续验证以完整消融结果为依据。
+第四轮对照、消融与后续节假日特征实验都已完成。后续验证可使用当前节假日 TiDE 候选，检查全部可用历史、输入长度以及跨窗口稳定性。
 
 1. **验证全部可用历史和 28 天输入。** 先固定 14 天输入，在相同起点比较 730 天与全部可用训练历史，树模型采用相同的历史范围。再固定训练历史，比较序列模型的 14 天与 28 天输入。保留训练前的 28 天预热数据。
 2. **扩大验证。** 在可用的更多月份和多个随机种子上复核候选，报告平均、最差窗口、分季节及峰谷表现。完整 30 窗比较需统一可执行的历史策略，另列长历史共同子集。保留固定 LightGBM 作为协议参考，CatBoost 作为当前四窗最强对照。
