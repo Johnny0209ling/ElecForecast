@@ -59,7 +59,7 @@ def aggregate_scores(scores, cfg):
     means['worst_RMSE'] = scores.groupby('model_id').RMSE.max()
     means['epochs'] = cfg['epochs']
     means['smoke'] = cfg['smoke']
-    if not cfg['smoke']:
+    if not cfg['smoke'] and 'R4' in means.index:
         means['improvement_vs_R4_pct'] = 100 * (1 - means.RMSE / means.loc['R4', 'RMSE'])
         if 'b_reference' in cfg or (cfg.get('selected') and 'A2' in means.index):
             means['improvement_vs_A2_pct'] = 100 * (1 - means.RMSE / means.loc['A2', 'RMSE'])

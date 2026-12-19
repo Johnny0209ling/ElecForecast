@@ -6,6 +6,20 @@ from baselines.deep.models import EventExtremaTiDE
 from holiday_experiment.features import HolidayProjection
 
 
+def build_tide(architecture, context_days, scales, adapter=None, event_branch=True,
+               holiday_features=True):
+    """Keep the plain backbone common to the independent feature controls."""
+    if event_branch and holiday_features:
+        return CalendarTiDE(architecture, context_days, scales, adapter)
+    if context_days != 14 or scales or adapter is not None:
+        raise ValueError('Ablation controls require the 14-day unmodified backbone')
+    from round4.fit import make_tide
+    model = make_tide(architecture, {'event': event_branch})
+    if holiday_features:
+        model.projection = HolidayProjection(model.projection)
+    return model
+
+
 def weighted_loss(err, weight, spec):
     """Errors are standardized. Zero weights exclude unavailable labels."""
     objective = spec.get('objective', 'mse')

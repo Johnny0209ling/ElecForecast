@@ -8,12 +8,66 @@ import torch
 
 from baselines.deep.variants import effective_config
 from holiday_experiment.features import holiday_tide
-from round5.model import CalendarTiDE
+from round4.fit import make_tide
+from round5.ablation import contrasts
+from round5.model import CalendarTiDE, build_tide
 from round5.report import METRICS, aggregate_scores
-from round5.run import PLAN, settings, selected_variants
+from round5.run import PLAN, ablation_variants, settings, selected_variants
 
 
 class Round5Tests(unittest.TestCase):
+    def test_original_catboost_matches_round4_and_stays_out_of_ablation(self):
+        folder = Path('experiments/round5')
+        reference = Path('experiments/round4/ablation')
+        expected = pd.read_csv(reference / 'metrics.csv').set_index('model_id').loc['catboost']
+        models = pd.read_csv(folder / 'summary.csv').set_index('model_id')
+        self.assertEqual(set(models.index), {'catboost', *ablation_variants()})
+        windows = pd.read_csv(folder / 'window_metrics.csv')
+        tree = windows[windows.model_id == 'catboost']
+        self.assertEqual(tree.window_id.tolist(), PLAN['windows'])
+        self.assertTrue(tree.history_days.eq(730).all())
+        for key in METRICS:
+            self.assertAlmostEqual(expected[key], models.loc['catboost', key], places=6)
+            self.assertAlmostEqual(expected[key], tree[key].mean(), places=6)
+        raw = pd.read_csv(reference / 'curves.csv').query("model_id == 'catboost'")
+        curves = pd.read_csv(folder / 'curves.csv')
+        self.assertEqual(curves.epoch.tolist(), raw.step.tolist())
+        self.assertLess((curves.catboost - raw['mean'].reset_index(drop=True)).abs().max(), 1e-5)
+        pairs = pd.read_csv(folder / 'paired.csv')
+        self.assertFalse(pairs[['baseline', 'candidate']].eq('catboost').any().any())
+
+    def test_ablation_contrasts_use_same_history_and_equal_window_means(self):
+        rows = [dict(model_id=name, window_id=window, **dict.fromkeys(METRICS, error))
+                for name, errors in zip(ablation_variants(),
+                                        [(10, 30), (11, 25), (8, 24), (6, 18), (5, 13)])
+                for window, error in zip(('apr', 'jul'), errors)]
+        paired = contrasts(pd.DataFrame(rows))
+        means = paired[paired.window_id == 'mean']
+        self.assertEqual(list(zip(means.baseline, means.candidate)),
+                         [('tide2_plain', 'tide2_event'), ('tide2_plain', 'tide2_holiday'), ('A2', 'B6')])
+        for actual, expected in zip(means.RMSE_reduction_pct, (10, 20, 25)):
+            self.assertAlmostEqual(actual, expected)
+
+    def test_independent_ablation_controls(self):
+        specs = ablation_variants()
+        self.assertEqual(list(specs), ['tide2_plain', 'tide2_event', 'tide2_holiday', 'A2', 'B6'])
+        flags = [(v.get('event_branch', True), v.get('holiday_features', True),
+                  v.get('adapter') == 'holiday_residual') for v in specs.values()]
+        self.assertEqual(flags, [(False, False, False), (True, False, False),
+                                 (False, True, False), (True, True, False), (True, True, True)])
+        self.assertEqual([v['history_days'] for v in specs.values()], [730, 730, 730, 'all', 'all'])
+
+    @torch.no_grad()
+    def test_unmodified_controls_reuse_fourth_round(self):
+        history, past, future, events = self.inputs(14)
+        inputs = history, past[..., :20], future[..., :20], events
+        for event in (False, True):
+            torch.manual_seed(42)
+            old = make_tide(self.arch, {'event': event}).eval()
+            torch.manual_seed(42)
+            new = build_tide(self.arch, 14, [], event_branch=event, holiday_features=False).eval()
+            torch.testing.assert_close(new(*inputs), old(*inputs), rtol=0, atol=0)
+
     def test_selected_progress_before_and_after_a2(self):
         cfg = dict(PLAN, selected=True, smoke=False)
         scores = pd.DataFrame([
@@ -60,11 +114,37 @@ class Round5Tests(unittest.TestCase):
                 torch.randn(2, 960, 23), torch.ones(2, 960, 3))
 
     @torch.no_grad()
+    def test_calendar_control_starts_as_plain_and_ignores_event_branch(self):
+        torch.manual_seed(42)
+        plain = make_tide(self.arch, {'event': False}).eval()
+        torch.manual_seed(42)
+        holiday = build_tide(self.arch, 14, [], event_branch=False).eval()
+        history, past, future, events = self.inputs(14)
+        expected = plain(history, past[..., :20], future[..., :20], events)
+        actual = holiday(history, past, future, events)
+        torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+        torch.testing.assert_close(holiday(history, past, future, events * 0), actual,
+                                   rtol=0, atol=0)
+        self.assertFalse(hasattr(holiday, 'event_adapter'))
+        self.assertEqual(sum(p.numel() for p in holiday.parameters()) -
+                         sum(p.numel() for p in plain.parameters()), 6)
+        holiday.projection.calendar.weight[0, 0] = 1.
+        self.assertFalse(torch.equal(holiday(history, past, future, events), actual))
+
+    def test_calendar_control_summary_without_r4(self):
+        rows = [dict(model_id='tide2_holiday', window_id=window, oct_1_2_bias_kw=2,
+                     oct_1_2_RMSE_kw=3, **dict.fromkeys(METRICS, 1))
+                for window in PLAN['windows']]
+        result = aggregate_scores(pd.DataFrame(rows), dict(PLAN, smoke=False, holiday_only=True))
+        self.assertNotIn('improvement_vs_R4_pct', result)
+        self.assertEqual(result.loc['tide2_holiday', 'RMSE'], 1)
+
+    @torch.no_grad()
     def test_round4_equivalence(self):
         torch.manual_seed(42)
         old = holiday_tide(self.arch, dict(event=True)).eval()
         torch.manual_seed(42)
-        new = CalendarTiDE(self.arch, 14, []).eval()
+        new = build_tide(self.arch, 14, []).eval()
         inputs = self.inputs(14)
         torch.testing.assert_close(new(*inputs), old(*inputs), rtol=0, atol=0)
 

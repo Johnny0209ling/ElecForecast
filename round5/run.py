@@ -15,9 +15,21 @@ B_PLAN = json.loads((ROOT / 'round5/plan_b.json').read_text(encoding='utf8'))
 
 
 def selected_variants():
-    """Run the published progression without any saved A/B batch or weights."""
+    """Reproduce the original R4/A2/B6 progression."""
     a2 = PLAN['variants']['A2']
     return {'R4': PLAN['variants']['R4'], 'A2': a2, 'B6': dict(a2, **B_PLAN['B6'])}
+
+
+def ablation_variants():
+    short = PLAN['variants']['R4']
+    selected = selected_variants()
+    return {
+        'tide2_plain': dict(short, event_branch=False, holiday_features=False),
+        'tide2_event': dict(short, event_branch=True, holiday_features=False),
+        'tide2_holiday': dict(short, event_branch=False),
+        'A2': selected['A2'],
+        'B6': selected['B6'],
+    }
 
 
 def settings(spec, start, origin):
@@ -36,16 +48,18 @@ def train(frame, origin, cfg, name, folder, window, calendar):
     import torch
     from torch.utils.data import DataLoader
     from baselines.deep.train import set_seed
+    from baselines.deep.data import DeepData
     from baselines.features import target_index
     from holiday_experiment.features import HolidayDeepData
     from holiday_experiment.run import outputs
     from src.validation_protocol import point_metrics
     from systematic.fitting import forecast, tensor
-    from round5.model import CalendarTiDE, weighted_loss
+    from round5.model import build_tide, weighted_loss
 
     spec = cfg['variants'][name]
     training = settings(spec, frame.index.min(), origin)
-    data = HolidayDeepData(frame, training, calendar)
+    data = (HolidayDeepData(frame, training, calendar) if spec.get('holiday_features', True)
+            else DeepData(frame, training))
     dataset = data.dataset(origin)
     transform = dataset.transform.save_dict()
     valid = frame.loc[(frame.index >= origin - pd.Timedelta(days=training['history_days']))
@@ -63,8 +77,11 @@ def train(frame, origin, cfg, name, folder, window, calendar):
     evaluation = DataLoader(dataset, batch_size=batch * 2)
     args = dict(architecture=cfg['architecture'], context_days=spec['context_days'],
                 scales=spec['scales'], adapter=spec.get('adapter'))
+    for flag in ('event_branch', 'holiday_features'):
+        if flag in spec:
+            args[flag] = spec[flag]
     set_seed(cfg['seed'], cfg['threads'])
-    model = CalendarTiDE(**args)
+    model = build_tide(**args)
     set_seed(cfg['seed'], cfg['threads'])
     optimizer = torch.optim.AdamW(model.parameters(), lr=opts['learning_rate'],
                                   weight_decay=opts['weight_decay'])
@@ -132,7 +149,7 @@ def train(frame, origin, cfg, name, folder, window, calendar):
     torch.save(dict(state_dict=model.state_dict(), model_args=args, transform=transform,
                     metadata=meta), path)
     saved = torch.load(path, map_location='cpu', weights_only=True)
-    restored = CalendarTiDE(**saved['model_args'])
+    restored = build_tide(**saved['model_args'])
     restored.load_state_dict(saved['state_dict'])
     np.testing.assert_array_equal(raw, forecast(restored, outer, saved['transform']))
     meta['reload_verified'] = True
@@ -164,10 +181,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--protocol-run', required=True, type=Path)
     parser.add_argument('--smoke', action='store_true', help='Two epochs, for pipeline checks only')
-    parser.add_argument('--models', nargs='+', choices=list(PLAN['variants']))
-    parser.add_argument('--selected', action='store_true', help='Train only R4, A2 and B6 from scratch')
+    mode_args = parser.add_mutually_exclusive_group()
+    mode_args.add_argument('--models', nargs='+', choices=list(PLAN['variants']))
+    mode_args.add_argument('--selected', action='store_true', help='Train only R4, A2 and B6 from scratch')
+    mode_args.add_argument('--holiday-only', action='store_true', help='730-day plain TiDE plus calendar, no event branch')
+    mode_args.add_argument('--ablation', action='store_true', help='Train the five TiDE ablation models')
+    mode_args.add_argument('--b-reference', type=Path, help='Run B variants against a completed A batch')
     parser.add_argument('--parallel', action='store_true', help='One CPU process per window')
-    parser.add_argument('--b-reference', type=Path, help='Run B variants against a completed A batch')
     parser.add_argument('--resume', type=Path, help='Continue a stopped parallel run, skipping verified fits')
     args = parser.parse_args()
     for key in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
@@ -190,15 +210,22 @@ def main():
                torch_version=str(torch.__version__))
     frame, windows, protocol, verify = load_inputs(ROOT, cfg)
     cfg['audit_run'] = protocol['audit_run']
+    if args.holiday_only or args.ablation:
+        controls = ablation_variants()
+        if args.holiday_only:
+            controls = {'tide2_holiday': controls['tide2_holiday']}
+            cfg['holiday_only'] = True
+        else:
+            cfg['ablation'] = True
+        jobs = list(controls)
+        cfg.update(jobs=jobs, variants=controls)
     if args.selected:
-        if args.models or args.b_reference:
-            parser.error('--selected cannot be combined with --models or --b-reference')
         selected = selected_variants()
         jobs = list(selected)
         cfg.update(jobs=jobs, variants=selected, selected=True)
     if args.b_reference:
         from baselines.deep.run import verify_marker
-        if args.models or args.smoke or not args.parallel:
+        if args.smoke or not args.parallel:
             parser.error('B uses --parallel with all four full-length candidates')
         reference = args.b_reference.resolve()
         old = json.loads((reference / 'settings.json').read_text(encoding='utf8'))
@@ -215,6 +242,10 @@ def main():
     mode = 'b' if args.b_reference else ('smoke' if args.smoke else 'full')
     if args.selected:
         mode = 'selected_' + mode
+    if args.holiday_only:
+        mode = 'holiday_only_' + mode
+    if args.ablation:
+        mode = 'ablation_' + mode
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     out = ROOT / 'outputs' / 'round5' / f'{stamp}_{mode}_{uuid4().hex[:8]}'
     if args.resume:
