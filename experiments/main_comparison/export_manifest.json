@@ -1,0 +1,40 @@
+{
+  "source_run": "20261219T144925_0800_main_645a4106",
+  "status": "completed",
+  "completed_fits": 27,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "windows": [
+    "development_20200401",
+    "development_20200701",
+    "development_20201001"
+  ],
+  "models": [
+    "ours",
+    "tide_original",
+    "catboost",
+    "ridge",
+    "sarimax_fourier",
+    "multiweek_mean",
+    "seasonal_day"
+  ],
+  "history_days": 730,
+  "iterative_model_final_round": 300,
+  "early_stopping": false,
+  "exported_scope": "Aggregate metrics and curves; no point forecasts, daily extrema, weights or private paths",
+  "hashes": {
+    "report.md": "56094b1f3b4d8d503aa7d7dd0fc5295cd3ac449058641dc816a75ef0298c1b03",
+    "summary.csv": "f35238fff942833b2bf6d22a0262755c13dc970648d2c67d88a8400e1458e904",
+    "seed_metrics.csv": "f63a01551db0575883f2d7b3a6d29f7b9c326a3f9b1933f2e362f625fa6b541a",
+    "window_metrics.csv": "fdbce9ca4103c019520bd974a84c886efe0ef9452bc976b1c57310fc95849d92",
+    "paired.csv": "376c578403acec662e05660d0da9e03dec72064271826aaf8e5ae49e38c02e22",
+    "curves.csv": "92675464991f4535577b1afc2f803409c1a4533244b8e5490acf108bd5d33316",
+    "ranking.png": "cf91a219e26cdf94f27408c9019fc78f4bee00769de8032c05dfb4dc69e61aba",
+    "curves.png": "9cd98ffa35a48a7445406230dd92125a6d16545f08e9ff3084c8cf2e44e80284",
+    "training_loss.png": "8a3c632f8aaa3a6a786e0c1eef5125fcd4d49b13e1f6aa32eab4ecfa0e2a985d",
+    "comparison.pdf": "e10cdcb6e43f8cfc40258c85ac91c7312e82718c75b042e964b8edc16d8c17a5"
+  }
+}

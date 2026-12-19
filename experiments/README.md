@@ -4,6 +4,7 @@
 
 | 实验 | 评价范围 | 材料 |
 |---|---|---|
+| 最终方法三 seed 主对比 | 730 天历史，三个共同窗口，seed 42、43、44，最终 300 轮 | [阅读说明](main_comparison/README.md) · [报告](main_comparison/report.md) · [汇总](main_comparison/summary.csv) · [逐窗](main_comparison/window_metrics.csv) · [逐 seed](main_comparison/seed_metrics.csv) · [曲线数据](main_comparison/curves.csv) · [PDF](main_comparison/comparison.pdf) |
 | 传统基线 | 30 个开发窗，提升树 1000 轮 | [指标](baselines-30-windows/metrics.csv) · [图](baselines-30-windows/comparison.png) |
 | 第一轮统一轮次对比 | 4 个开发窗，传统模型 300 轮。同期深度探索未完成 | [指标](baselines-300-rounds/metrics.csv) · [图](baselines-300-rounds/comparison.png) |
 | 早期 TiDE | 4 个开发窗，使用内层验证选轮 | [指标](tide-pilot/metrics.csv) · [图](tide-pilot/comparison.png) |

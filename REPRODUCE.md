@@ -34,6 +34,21 @@ conda run -n elecforecast python -m scripts.demo
 2. 在 [configs/validation_protocol.json](configs/validation_protocol.json) 中将 `audit_run` 指向这次审计，核对历史和目标日期，执行 `python -m src.validation_protocol --config configs/validation_protocol.json`。
 3. 在 [baselines/config_cpu_compare_300.json](baselines/config_cpu_compare_300.json) 中填写新生成的 `protocol_run` 及对应开发窗口，执行 `python -m baselines.launch_cpu --config baselines/config_cpu_compare_300.json`。
 
+## 最新三 seed 主对比
+
+无需训练即可查看 [结果阅读说明](experiments/main_comparison/README.md)、[报告](experiments/main_comparison/report.md)、[曲线数据](experiments/main_comparison/curves.csv) 和 [PDF](experiments/main_comparison/comparison.pdf)。训练与报告代码在 [main_comparison/](main_comparison/)。
+
+在已备齐原始数据、审计产物、第四轮与节假日等上游产物的本地完整工作区，使用以下入口。先核对 [plan.json](main_comparison/plan.json) 中的来源批次路径。
+
+```powershell
+python -m main_comparison.launch --smoke
+python -m main_comparison.launch
+# 原批次进程已退出时恢复，不重复启动
+python -m main_comparison.launch --resume <run_id>
+```
+
+运行器会核对代码、库版本及来源预测指纹。仅克隆公开包时缺少真实数据和私有上游产物，不能直接重放该历史训练批次；请使用前述合成示例验证环境。公开包未包含权重，完整本地工作区仅保留 Ours 最终权重。
+
 ## 历史实验范围
 
 节假日模型的入口为 `python -m holiday_experiment.run`，短程检查入口为 `python -m holiday_experiment.run --smoke`。该运行器从第四轮批次加载模型设置和原版预测，执行前需备齐其所引用的本地上游产物。默认路径见 [run.py](holiday_experiment/run.py) 中的 `PARENT`。

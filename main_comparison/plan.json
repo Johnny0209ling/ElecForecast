@@ -1,0 +1,37 @@
+{
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "windows": [
+    "development_20200401",
+    "development_20200701",
+    "development_20201001"
+  ],
+  "history_days": 730,
+  "epochs": 300,
+  "threads": 4,
+  "models": [
+    "ours",
+    "tide_original",
+    "catboost",
+    "ridge",
+    "sarimax_fourier",
+    "multiweek_mean",
+    "seasonal_day"
+  ],
+  "deterministic": [
+    "ridge",
+    "sarimax_fourier",
+    "multiweek_mean",
+    "seasonal_day"
+  ],
+  "save_weights": [
+    "ours"
+  ],
+  "round4": "outputs/round4/20261218T142331+0800_v4_be520e05",
+  "holiday": "outputs/holiday_calendar/20261219T011744_0800_holiday_e6c35b53",
+  "rules": "outputs/baseline_experiments/_comparisons/20261216T122409+0800_87bffe7e_cpu300",
+  "original_tide_config": "baselines/deep/config_controlled_v2.json"
+}
