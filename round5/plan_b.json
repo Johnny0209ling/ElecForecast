@@ -1,0 +1,6 @@
+{
+  "B4-1": {"objective": "mixed", "mae_weight": 0.2},
+  "B4-3": {"objective": "huber", "delta": 1.0},
+  "B1": {"objective": "mse", "adapter": "feature_gate"},
+  "B6": {"objective": "mse", "adapter": "holiday_residual"}
+}
