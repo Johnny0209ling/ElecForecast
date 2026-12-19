@@ -17,7 +17,7 @@
 
 ## 从头训练五组 TiDE
 
-按[数据准备步骤](../REPRODUCE.md)生成本机验证协议。在项目根目录运行以下命令，从头训练五组模型并导出五张汇总 CSV 和三张对比图。请在 `outputs/round5/` 下指定尚未创建的目录。缺少中文字体时，导出命令可附加 `--csv-only`。
+按[数据准备步骤](../REPRODUCE.md)生成本机验证协议。在项目根目录运行以下命令，从头训练五组模型并导出六份 CSV 和六张图。请在 `outputs/round5/` 下指定尚未创建的目录。缺少中文字体时，导出命令可附加 `--csv-only`。
 
 ```powershell
 $protocol = Read-Host "本机验证协议目录"
@@ -45,3 +45,31 @@ python -m round5.ablation --baseline $base --holiday $holiday --combined $a --fi
 ```
 
 [导出程序](ablation.py)核验六个模型共 18 份逐窗预测和 300 轮训练曲线。导出目录中的 `local/` 保存逐点预测和实测负荷对照图，与原始数据、权重及日志一同留在本地。中断后可在原并行训练命令末尾添加 `--resume <批次目录>`。
+
+运行 `python -m round5.ablation_plots` 可直接用共享 CSV 重绘 300 轮曲线、逐日误差变化图、日最大与最小负荷对比图和峰谷时刻误差图，无需重新训练。
+
+## 最终模型的多种子验证
+
+固定最终模型、数据、窗口和训练设置，只改变随机种子。复用已有的 42 批次时，跳过第一条训练命令。每次训练会打印批次目录。
+
+```powershell
+$protocol = Read-Host "本机验证协议目录"
+python -m round5.run --protocol-run $protocol --final-seed 42 --parallel
+python -m round5.run --protocol-run $protocol --final-seed 43 --parallel
+python -m round5.run --protocol-run $protocol --final-seed 44 --parallel
+$s42 = Read-Host "含最终模型的 42 批次目录"
+$s43 = Read-Host "43 批次目录"
+$s44 = Read-Host "44 批次目录"
+python -m round5.multiseed $s42 $s43 $s44 --destination outputs/round5/seed_check
+```
+
+九份预测全部通过校验后，程序将结果写入 `experiments/round5/seeds/`。如需另存，可指定 `--report`。原始预测与权重留在本地批次目录。
+
+程序按种子、窗口和实测值签名核对[主对比逐窗记录](../experiments/main_comparison/window_metrics.csv)。`ours` 沿用主对比中的第四轮标识，`round5` 表示第五轮最终模型。两轮训练历史不同。
+
+| 文件 | 内容 |
+|---|---|
+| `summary.csv` | 八种方法的均值、种子间样本标准差及最差窗口 RMSE |
+| `seed_metrics.csv` | 各方法在每个种子下的三窗等权平均，共 24 行 |
+| `window_metrics.csv` | 各方法的逐种子、逐窗误差和峰谷指标，共 72 行 |
+| `paired.csv` | 第五轮相对七种方法的 RMSE 降幅、配对胜出次数及平均差值 |

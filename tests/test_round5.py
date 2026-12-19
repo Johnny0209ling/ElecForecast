@@ -11,11 +11,31 @@ from holiday_experiment.features import holiday_tide
 from round4.fit import make_tide
 from round5.ablation import contrasts
 from round5.model import CalendarTiDE, build_tide
+from round5.multiseed import SEEDS, tables as seed_tables
 from round5.report import METRICS, aggregate_scores
 from round5.run import PLAN, ablation_variants, settings, selected_variants
 
 
 class Round5Tests(unittest.TestCase):
+    def test_seed_statistics_use_three_window_means_and_sample_sd(self):
+        scores = pd.DataFrame([
+            dict(model_id='round5', seed=seed, window_id=window, truth_signature=window,
+                 **dict.fromkeys(METRICS, i + offset))
+            for i, seed in enumerate(SEEDS)
+            for window, offset in zip(PLAN['windows'], (1, 2, 6))
+        ])
+        ref = scores.assign(model_id='ours', RMSE=scores.RMSE + 1)
+        result = seed_tables(scores, ref)
+        summary = result['summary'].set_index('model_id').loc['round5']
+        self.assertEqual((summary.RMSE_mean, summary.RMSE_std), (4, 1))
+        self.assertEqual(result['paired'].iloc[0].paired_wins, 9)
+        self.assertEqual(result['paired'].iloc[0].mean_delta_RMSE, -1)
+        with self.assertRaises(ValueError):
+            seed_tables(scores, ref.assign(truth_signature='other'))
+        for incomplete in (scores.iloc[1:], pd.concat([scores, scores.iloc[:1]])):
+            with self.assertRaises(ValueError):
+                seed_tables(incomplete, ref)
+
     def test_original_catboost_matches_round4_and_stays_out_of_ablation(self):
         folder = Path('experiments/round5')
         reference = Path('experiments/round4/ablation')

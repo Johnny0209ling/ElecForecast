@@ -10,7 +10,7 @@ from baselines.deep.run import verify_marker
 from baselines.features import target_index
 from round5.report import METRICS
 from round5.run import PLAN, ablation_variants
-from src.validation_protocol import evaluate_forecast, point_metrics, validate_score_population
+from src.validation_protocol import daily_extrema, evaluate_forecast, point_metrics, validate_score_population
 
 
 def load(path):
@@ -68,7 +68,7 @@ def read_catboost(root, window):
     return row, curve.development_rmse_kw.to_numpy(), pred
 
 
-def read_window(folder, name, window):
+def read_window(folder, name, window, *, seed=PLAN['seed']):
     old = (name in ('tide2_plain', 'tide2_event')
            and (folder / f'success_730d_{window}_300.json').exists())
     prefix = f'730d_{window}_300' if old else window
@@ -77,7 +77,7 @@ def read_window(folder, name, window):
     record = load(folder / f'metrics_{prefix}.json')
     fit = record['fit']
     if (fit['model_id'] != name or fit['window_id'] != window or fit['smoke']
-            or fit['seed'] != PLAN['seed'] or fit['epochs'] != PLAN['epochs']
+            or fit['seed'] != seed or fit['epochs'] != PLAN['epochs']
             or fit['early_stopping'] or not fit['reload_verified']):
         raise ValueError(f'Invalid training settings for {name} {window}')
     if old:
@@ -179,6 +179,25 @@ def contrasts(scores):
     return pd.DataFrame(rows)
 
 
+def export_extrema(forecasts, scores, destination):
+    """Export the final model's daily aggregates without the underlying load series."""
+    days = []
+    for window in PLAN['windows']:
+        frame = forecasts[forecasts.window_id == window].set_index('timestamp').sort_index()
+        origin = pd.to_datetime(window.split('_')[-1], format='%Y%m%d')
+        if not frame.index.equals(target_index(origin)) or not np.isfinite(frame[['actual_load_kw', 'B6']]).all().all():
+            raise ValueError(f'Incomplete load series for {window}')
+        daily = daily_extrema(frame.actual_load_kw, frame.B6)
+        expected = scores[(scores.model_id == 'B6') & (scores.window_id == window)].iloc[0]
+        np.testing.assert_allclose(
+            daily[['max_abs_error_kw', 'min_abs_error_kw', 'max_time_error_min', 'min_time_error_min']].mean(),
+            [expected.daily_max_MAE_kw, expected.daily_min_MAE_kw,
+             expected.peak_time_MAE_min, expected.valley_time_MAE_min], atol=1e-7, rtol=0)
+        days.append(daily.assign(window_id=window, seed=PLAN['seed'], model_id='B6'))
+    pd.concat(days).to_csv(destination / 'daily_extrema.csv', index=False, float_format='%.8f',
+                           date_format='%Y-%m-%d', lineterminator='\n')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--batch', type=Path, help='One complete --ablation run')
@@ -195,6 +214,7 @@ def main():
         parser.error('Use --batch or supply all four source directories')
     means, scores, curves, daily, forecasts = collect(*sources, trees=args.trees)
     args.destination.mkdir(parents=True, exist_ok=False)
+    export_extrema(forecasts, scores, args.destination)
     means.to_csv(args.destination / 'summary.csv', float_format='%.8f')
     scores.to_csv(args.destination / 'window_metrics.csv', index=False, float_format='%.8f')
     curves.to_csv(args.destination / 'curves.csv', float_format='%.8f')

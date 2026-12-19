@@ -186,6 +186,8 @@ def main():
     mode_args.add_argument('--selected', action='store_true', help='Train only R4, A2 and B6 from scratch')
     mode_args.add_argument('--holiday-only', action='store_true', help='730-day plain TiDE plus calendar, no event branch')
     mode_args.add_argument('--ablation', action='store_true', help='Train the five TiDE ablation models')
+    mode_args.add_argument('--final-seed', type=int, choices=(42, 43, 44),
+                           help='Train only the final TiDE model with this seed')
     mode_args.add_argument('--b-reference', type=Path, help='Run B variants against a completed A batch')
     parser.add_argument('--parallel', action='store_true', help='One CPU process per window')
     parser.add_argument('--resume', type=Path, help='Continue a stopped parallel run, skipping verified fits')
@@ -210,6 +212,9 @@ def main():
                torch_version=str(torch.__version__))
     frame, windows, protocol, verify = load_inputs(ROOT, cfg)
     cfg['audit_run'] = protocol['audit_run']
+    if args.final_seed is not None:
+        jobs = ['B6']
+        cfg.update(seed=args.final_seed, jobs=jobs, variants={'B6': selected_variants()['B6']})
     if args.holiday_only or args.ablation:
         controls = ablation_variants()
         if args.holiday_only:
@@ -240,6 +245,8 @@ def main():
                    variants={n: dict(PLAN['variants']['A2'], **s) for n, s in B_PLAN.items()})
     origins = windows[windows.role == 'development'].set_index('window_id').origin.loc[cfg['windows']]
     mode = 'b' if args.b_reference else ('smoke' if args.smoke else 'full')
+    if args.final_seed is not None:
+        mode = f'final_seed{args.final_seed}_' + mode
     if args.selected:
         mode = 'selected_' + mode
     if args.holiday_only:
