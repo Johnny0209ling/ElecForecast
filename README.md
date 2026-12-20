@@ -4,6 +4,16 @@
 
 [项目报告](REPORT.md) · [实验结果索引](experiments/README.md) · [运行与复现](REPRODUCE.md) · [输入格式](data/README.md)
 
+## Notebook 阅读顺序
+
+| 入口 | 可复核的内容 |
+|---|---|
+| [01 数据与预测窗口](notebooks/01_data.ipynb) | 附件检查、时间网格、回测窗口及指标分母 |
+| [02 模型对比与精度分析](notebooks/02_experiments.ipynb) | 六组对照、配对消融、日峰谷误差和三种子结果 |
+| [03 正式预测与提交核验](notebooks/03_forecast.ipynb) | 冻结配置、960 点提交文件与每日峰谷 |
+
+三本均可独立运行，已保存计算结果。图片引用仓库内的正式图表，请保留目录结构。运行方法见[复现说明](REPRODUCE.md#notebook)。
+
 ## 快速运行
 
 使用 Python 3.12。在 Windows PowerShell 中从仓库根目录执行。

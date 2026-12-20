@@ -14,7 +14,21 @@ conda run -n elecforecast python -m scripts.demo
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.demo
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest baselines.tests baselines.tests_cpu -v
 ```
+
+## Notebook
+
+安装项目依赖后，在仓库根目录启动 JupyterLab。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install jupyterlab ipykernel
+.\.venv\Scripts\python.exe -m jupyterlab
+```
+
+在 [notebooks](notebooks/) 中按编号打开文件，选择项目的 Python 3.12 内核，重启内核并运行全部单元。也可在 VS Code 中选择同一虚拟环境。工作目录可以是项目根目录或 notebooks 目录。
+
+第一本按 [数据配置](configs/data_audit.json) 查找六份附件，缺少附件时跳过原始数据检查。其余计算直接读取仓库中的配置和实验结果。三本均不依赖本地批次目录，不重新训练或覆盖结果。需要重新训练时，按[第五轮复现说明](round5/README.md)执行。
 
 ## 合成数据演示
 

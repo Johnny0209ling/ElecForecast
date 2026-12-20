@@ -24,6 +24,9 @@
 *.log
 *.jsonl
 *.ipynb
+!/notebooks/01_data.ipynb
+!/notebooks/02_experiments.ipynb
+!/notebooks/03_forecast.ipynb
 *.docx
 *.zip
 *.txt
