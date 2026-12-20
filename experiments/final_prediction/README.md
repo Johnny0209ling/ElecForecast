@@ -10,5 +10,9 @@
 | [predictions.csv](predictions.csv) | 标准时间列和对应的逐点预测，共 960 行 |
 | [daily_extrema.csv](daily_extrema.csv) | 10 个自然日的预测日最大、最小负荷及出现时刻，并列时取最早时刻 |
 | [settings.json](settings.json) | 正式预测的冻结设置，包括模型、种子、轮次、窗口和数据审计来源 |
+| [forecast_table.png](forecast_table.png) | 每日平均、最大和最小预测负荷（kW）及峰谷时刻，绿色标出十天内的最高与最低负荷 |
+| [forecast_curve.png](forecast_curve.png) | 960 点预测曲线及每日峰谷（MW），1 MW = 1,000 kW |
+
+在项目根目录运行 `python -m round5.forecast_plots` 可从本目录的 CSV 复核峰谷并重新生成两张图，无需重新训练。绘图环境需安装微软雅黑或其他支持的中文字体。
 
 原始运行批次保存在 `outputs/round5/20261220T094838Z_forecast_seed42_65e3507f/`。正式预测代码入口和参数说明见 [Round5 说明](../../round5/README.md)。
