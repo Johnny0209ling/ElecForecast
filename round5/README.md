@@ -2,14 +2,15 @@
 
 [本轮报告](../experiments/round5/report.md)对比原版 CatBoost 和五个 TiDE 版本。窗口、随机种子、训练轮次见 [plan.json](plan.json)，残差分支配置见 [plan_b.json](plan_b.json) 的 B6。五组 TiDE 由 [run.py](run.py) 的 `ablation_variants()` 组装，均使用 14 天输入。
 
-| 实验标识 | 展示名称 | 独立工单分支 | 节假日特征 | 节假日残差修正 | 训练历史 |
-|---|---|---|---|---|---|
-| catboost | 原版 CatBoost | — | 关 | — | 730 天 |
-| tide2_plain | 基础版 | 关 | 关 | 关 | 730 天 |
-| tide2_event | 工单分支版 | 开 | 关 | 关 | 730 天 |
-| tide2_holiday | 节假日版 | 关 | 开 | 关 | 730 天 |
-| A2 | 组合版 | 开 | 开 | 关 | 全部可用 |
-| B6 | Ours | 开 | 开 | 开 | 全部可用 |
+| 实验标识 | 展示名称 | 独立工单分支 | 节假日特征 | 节假日残差修正 |
+|---|---|---|---|---|
+| catboost | 原版 CatBoost | — | 关 | — |
+| tide2_plain | 基础版 | 关 | 关 | 关 |
+| tide2_event | 工单分支版 | 开 | 关 | 关 |
+| tide2_holiday | 节假日版 | 关 | 开 | 关 |
+| A2 | 组合版 | 开 | 开 | 关 |
+| B6 | Ours | 开 | 开 | 开 |
+
 
 ## 复用原版 CatBoost
 
@@ -35,7 +36,7 @@ python -m round5.ablation --batch $batch --trees $trees --destination $dest
 ```powershell
 $protocol = Read-Host "本机验证协议目录"
 python -m round5.run --protocol-run $protocol --holiday-only --parallel
-$base = Read-Host "含 tide2_plain 和 tide2_event 的 730 天复现批次"
+$base = Read-Host "含 tide2_plain 和 tide2_event 的复现批次"
 $holiday = Read-Host "上一步输出的节假日版批次"
 $a = Read-Host "包含 A2 的批次"
 $b = Read-Host "包含 B6 的批次"
@@ -65,7 +66,7 @@ python -m round5.multiseed $s42 $s43 $s44 --destination outputs/round5/seed_chec
 
 九份预测全部通过校验后，程序将结果写入 `experiments/round5/seeds/`。如需另存，可指定 `--report`。原始预测与权重留在本地批次目录。
 
-程序按种子、窗口和实测值签名核对[主对比逐窗记录](../experiments/main_comparison/window_metrics.csv)。`ours` 沿用主对比中的第四轮标识，`round5` 表示第五轮最终模型。两轮训练历史不同。
+程序按种子、窗口和实测值签名核对[主对比逐窗记录](../experiments/main_comparison/window_metrics.csv)。`ours` 沿用主对比中的第四轮标识，`round5` 表示第五轮最终模型。两轮的模型配置和实验任务不同。
 
 | 文件 | 内容 |
 |---|---|
@@ -73,3 +74,17 @@ python -m round5.multiseed $s42 $s43 $s44 --destination outputs/round5/seed_chec
 | `seed_metrics.csv` | 各方法在每个种子下的三窗等权平均，共 24 行 |
 | `window_metrics.csv` | 各方法的逐种子、逐窗误差和峰谷指标，共 72 行 |
 | `paired.csv` | 第五轮相对七种方法的 RMSE 降幅、配对胜出次数及平均差值 |
+
+
+### 正式预测
+
+```powershell
+$protocol = Read-Host "本机验证协议目录"
+python -m round5.run --protocol-run $protocol --forecast
+```
+
+正式预测独立运行，无需先跑回测。使用 Ours（B6）、seed 42 和全部可用历史，标签截止于 2021 年 8 月 31 日 23:45。训练至第 300 轮后一次预测 9 月 1—10 日。未来天气和计划工单来自测试附件。每 25 轮保存一次断点，中断后可在命令后加 `--resume <批次目录>`。
+
+本地批次目录 `outputs/round5/*_forecast_seed42_*/` 下的 `submission.csv` 保留原附件表头、时间文本与编码，`predictions.csv` 提供标准时间列和 960 个预测值，`daily_extrema.csv` 列出十天的日最大、最小负荷及出现时刻，并列时取最早时刻。原附件保持不变。正式期没有实测标签，不计算误差指标。
+
+2026 年 12 月 20 日已生成正式批次 `20261220T094838Z_forecast_seed42_65e3507f`，归档于[正式预测交付目录](../experiments/final_prediction/README.md)：提交文件、逐点预测、日峰谷表和冻结设置均已公开保存。

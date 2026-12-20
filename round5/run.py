@@ -68,7 +68,11 @@ def train(frame, origin, cfg, name, folder, window, calendar):
         raise ValueError('Unexpected training labels')
     outer = tuple(tensor(x).unsqueeze(0) for x in data.inputs(origin, dataset.transform))
     truth = frame.load_kw.reindex(target_index(origin))
-    if truth.isna().any():
+    final = cfg.get('forecast', False)
+    if final and (truth.notna().any() or dataset.metadata['training_end'] is None
+                  or pd.Timestamp(dataset.metadata['training_end']) >= origin):
+        raise ValueError('Final forecast requires strictly historical labels and a blank target grid')
+    if not final and truth.isna().any():
         raise ValueError('These three development windows require complete truth')
     opts = cfg['optimizer']
     batch = opts['batch_size']
@@ -119,21 +123,25 @@ def train(frame, origin, cfg, name, folder, window, calendar):
                                                error_if_nonfinite=True)
                 optimizer.step()
             scheduler.step()
-            raw = forecast(model, outer, transform)
-            pred = np.maximum(raw, 0.)
-            score = point_metrics(truth, pred)
-            total = denom = 0.
-            # Match R4's evaluation pass and RNG sequence, including the DataLoader iterator.
-            with torch.no_grad():
-                for h, past, future, events, y, mask, weight, _ in evaluation:
-                    err = model(h, past, future, events) - y
-                    total += (err.square() * weight * mask).sum().item()
-                    denom += weight.sum().item()
-            writer.writerow([epoch, lr, np.sqrt(total / denom) * transform['target_scale'],
-                             score['RMSE'], score['MAE'], score['WAPE_pct']])
+            if final:
+                model.eval()
+                iter(evaluation)
+                writer.writerow([epoch, lr, None, None, None, None])
+            else:
+                raw = forecast(model, outer, transform)
+                pred = np.maximum(raw, 0.)
+                score = point_metrics(truth, pred)
+                total = denom = 0.
+                with torch.no_grad():
+                    for h, past, future, events, y, mask, weight, _ in evaluation:
+                        err = model(h, past, future, events) - y
+                        total += (err.square() * weight * mask).sum().item()
+                        denom += weight.sum().item()
+                writer.writerow([epoch, lr, np.sqrt(total / denom) * transform['target_scale'],
+                                 score['RMSE'], score['MAE'], score['WAPE_pct']])
             stream.flush()
             if epoch % 25 == 0:
-                print(name, window, epoch, score['RMSE'], flush=True)
+                print(name, window, epoch, 'training' if final else score['RMSE'], flush=True)
                 if epoch < cfg['epochs']:
                     tmp = checkpoint.with_suffix('.tmp')
                     with curve.open(encoding='utf8', newline='') as saved_curve:
@@ -142,6 +150,9 @@ def train(frame, origin, cfg, name, folder, window, calendar):
                                     optimizer=optimizer.state_dict(), scheduler=scheduler.state_dict(),
                                     rng=torch.get_rng_state(), shuffle=loader.generator.get_state()), tmp)
                     tmp.replace(checkpoint)
+    if final:
+        raw = forecast(model, outer, transform)
+        pred = np.maximum(raw, 0.)
     meta = dict(model_id=name, window_id=window, seed=cfg['seed'], epochs=cfg['epochs'],
                 smoke=cfg['smoke'], training=training, samples=dataset.metadata, spec=spec,
                 parameters=sum(p.numel() for p in model.parameters()), early_stopping=False)
@@ -153,22 +164,28 @@ def train(frame, origin, cfg, name, folder, window, calendar):
     restored.load_state_dict(saved['state_dict'])
     np.testing.assert_array_equal(raw, forecast(restored, outer, saved['transform']))
     meta['reload_verified'] = True
+    if final:
+        return pd.Series(pred, index=truth.index, name='predicted_load_kw'), meta
     checkpoint.unlink(missing_ok=True)
     outputs(folder, window, pred, meta, truth)
     print('DONE', name, window, score['RMSE'], flush=True)
 
 
-def run_window(out, cfg, window):
+def initialize_worker():
     import torch
+    torch.set_num_interop_threads(1)
+
+
+def run_window(out, cfg, window):
     from baselines.run import load_inputs
     from baselines.deep.run import verify_marker
     from holiday_experiment.features import HolidayCalendar
 
-    torch.set_num_interop_threads(1)
     frame, windows, protocol, verify = load_inputs(ROOT, cfg)
     if protocol['audit_run'] != cfg['audit_run']:
         raise ValueError('Audit mismatch')
-    origin = windows[windows.role == 'development'].set_index('window_id').origin.loc[window]
+    role = 'development'
+    origin = windows[windows.role == role].set_index('window_id').origin.loc[window]
     calendar = HolidayCalendar()
     for name in cfg['jobs']:
         folder = out / name
@@ -182,6 +199,7 @@ def main():
     parser.add_argument('--protocol-run', required=True, type=Path)
     parser.add_argument('--smoke', action='store_true', help='Two epochs, for pipeline checks only')
     mode_args = parser.add_mutually_exclusive_group()
+    mode_args.add_argument('--forecast', action='store_true', help='Official ten-day forecast with frozen Ours')
     mode_args.add_argument('--models', nargs='+', choices=list(PLAN['variants']))
     mode_args.add_argument('--selected', action='store_true', help='Train only R4, A2 and B6 from scratch')
     mode_args.add_argument('--holiday-only', action='store_true', help='730-day plain TiDE plus calendar, no event branch')
@@ -212,6 +230,14 @@ def main():
                torch_version=str(torch.__version__))
     frame, windows, protocol, verify = load_inputs(ROOT, cfg)
     cfg['audit_run'] = protocol['audit_run']
+    if args.forecast:
+        if args.smoke or args.parallel or (cfg['seed'], cfg['epochs']) != (42, 300):
+            parser.error('Forecast uses one fixed seed 42 fit for 300 epochs')
+        final = windows.loc[windows.role == 'final']
+        if final.window_id.tolist() != ['final_20210901'] or final.origin.iloc[0].strftime('%Y%m%d') != '20210901':
+            raise ValueError('Unexpected forecast grid')
+        cfg.update(forecast=True, jobs=['B6'], variants={'B6': selected_variants()['B6']},
+                   windows=final.window_id.tolist())
     if args.final_seed is not None:
         jobs = ['B6']
         cfg.update(seed=args.final_seed, jobs=jobs, variants={'B6': selected_variants()['B6']})
@@ -243,8 +269,11 @@ def main():
         jobs = list(B_PLAN)
         cfg.update(jobs=jobs, b_reference=str(reference),
                    variants={n: dict(PLAN['variants']['A2'], **s) for n, s in B_PLAN.items()})
-    origins = windows[windows.role == 'development'].set_index('window_id').origin.loc[cfg['windows']]
+    role = 'final' if args.forecast else 'development'
+    origins = windows[windows.role == role].set_index('window_id').origin.loc[cfg['windows']]
     mode = 'b' if args.b_reference else ('smoke' if args.smoke else 'full')
+    if args.forecast:
+        mode = 'forecast_seed42'
     if args.final_seed is not None:
         mode = f'final_seed{args.final_seed}_' + mode
     if args.selected:
@@ -257,7 +286,7 @@ def main():
     out = ROOT / 'outputs' / 'round5' / f'{stamp}_{mode}_{uuid4().hex[:8]}'
     if args.resume:
         out = args.resume.resolve()
-        if not args.parallel or out.parent != (ROOT / 'outputs/round5').resolve():
+        if not (args.parallel or args.forecast) or out.parent != (ROOT / 'outputs/round5').resolve():
             parser.error('Use --parallel and an existing round5 batch for --resume')
         if json.loads((out / 'settings.json').read_text(encoding='utf8')) != cfg:
             parser.error('Settings differ from the saved run')
@@ -266,10 +295,23 @@ def main():
     print(out, flush=True)
     if not args.resume:
         write_json(out / 'settings.json', cfg)
+    if args.forecast:
+        window = cfg['windows'][0]
+        if (out / 'submission.csv').exists():
+            parser.error('Forecast already exported')
+        pred, meta = train(frame, origins.loc[window], cfg, 'B6', out / 'B6', window, HolidayCalendar())
+        verify()
+        from round5.submission import export
+        export(out, cfg, pred, meta)
+        (out / 'B6' / f'resume_{window}.pt').unlink(missing_ok=True)
+        print('DONE', out / 'submission.csv', flush=True)
+        return
     if args.parallel:
         from baselines.deep.run import verify_marker
         from concurrent.futures import wait
-        with ProcessPoolExecutor(max_workers=len(origins), mp_context=get_context('spawn')) as pool:
+        workers = len(origins)
+        with ProcessPoolExecutor(max_workers=workers, mp_context=get_context('spawn'),
+                                 initializer=initialize_worker) as pool:
             pending = {pool.submit(run_window, out, cfg, w) for w in origins.index}
             completed = 0
             while pending:

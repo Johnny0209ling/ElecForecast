@@ -34,7 +34,7 @@ conda run -n elecforecast python -m scripts.demo
 2. 在 [configs/validation_protocol.json](configs/validation_protocol.json) 中将 `audit_run` 指向这次审计，核对历史和目标日期，执行 `python -m src.validation_protocol --config configs/validation_protocol.json`。
 3. 在 [baselines/config_cpu_compare_300.json](baselines/config_cpu_compare_300.json) 中填写新生成的 `protocol_run` 及对应开发窗口，执行 `python -m baselines.launch_cpu --config baselines/config_cpu_compare_300.json`。
 
-## 最新三 seed 主对比
+## 最新3 seed 主对比
 
 无需训练即可查看 [结果阅读说明](experiments/main_comparison/README.md)、[报告](experiments/main_comparison/report.md)、[曲线数据](experiments/main_comparison/curves.csv) 和 [PDF](experiments/main_comparison/comparison.pdf)。训练与报告代码在 [main_comparison/](main_comparison/)。
 
@@ -48,6 +48,18 @@ python -m main_comparison.launch --resume <run_id>
 ```
 
 运行器会核对代码、库版本及来源预测指纹。仅克隆公开包时缺少真实数据和私有上游产物，不能直接重放该历史训练批次；请使用前述合成示例验证环境。公开包未包含权重，完整本地工作区仅保留 Ours 最终权重。
+
+## 正式十天预测
+
+冻结的 Ours（B6）正式预测入口为：
+
+```powershell
+python -m round5.run --protocol-run <本机验证协议目录> --forecast
+```
+
+该模式固定 seed 42、第 300 轮和 2021 年 9 月 1—10 日窗口；正式期没有实测标签，不报告误差。运行批次会在 `outputs/round5/` 下生成提交文件、960 点逐点预测、10 天日峰谷和冻结设置。
+
+已完成批次与交付文件的说明见[正式预测归档](experiments/final_prediction/README.md)，包括原始提交模板格式、逐点 CSV 和日极值 CSV。
 
 ## 历史实验范围
 

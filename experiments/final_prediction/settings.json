@@ -1,0 +1,50 @@
+{
+  "windows": [
+    "final_20210901"
+  ],
+  "seed": 42,
+  "threads": 4,
+  "epochs": 300,
+  "smoke_epochs": 2,
+  "primary": "mean_window_RMSE",
+  "variants": {
+    "B6": {
+      "history_days": "all",
+      "context_days": 14,
+      "scales": [],
+      "objective": "mse",
+      "adapter": "holiday_residual"
+    }
+  },
+  "protocol_run": "outputs/validation_protocol/20261219T053525Z_646e8c08",
+  "jobs": [
+    "B6"
+  ],
+  "smoke": false,
+  "architecture": {
+    "width": 16,
+    "encoder_layers": 1,
+    "decoder_layers": 1,
+    "projection_dim": 2,
+    "decoder_dim": 2,
+    "temporal_hidden": 8,
+    "dropout": 0.1,
+    "event_hidden": 16,
+    "linear_residual_rank": 8,
+    "model_family": "tide_small"
+  },
+  "optimizer": {
+    "learning_rate": 0.0003,
+    "weight_decay": 0.001,
+    "batch_size": 16,
+    "gradient_clip": 1.0,
+    "max_epochs": 300,
+    "early_stopping": false,
+    "scheduler": "cosine",
+    "schedule_epochs": 300,
+    "minimum_learning_rate": 1e-05
+  },
+  "torch_version": "2.9.1+cpu",
+  "audit_run": "outputs/data_audit/20261219T051532Z_d581a129",
+  "forecast": true
+}
