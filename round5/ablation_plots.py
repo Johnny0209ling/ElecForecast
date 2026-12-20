@@ -28,7 +28,7 @@ LABELS = {
     'tide2_event': ('TiDE + 工单分支', '工单分支版', MINT),
     'tide2_holiday': ('TiDE + 节假日', '节假日版', INK),
     'A2': ('TiDE + 工单分支 + 节假日', '组合版', BLUE),
-    'B6': ('Ours（组合版 + 残差修正）', 'Ours', ROSE),
+    'B6': ('Ours', 'Ours', ROSE),
 }
 
 
@@ -69,7 +69,7 @@ def table(means, destination):
         ax.hlines(top - height*i, .029, .973, color=INK if i in (0, 1, len(models) + 1) else '#D6E1E7', lw=1)
     ax.text(.032, .133, '2020 年 4、7、10 月各取 1—10 日，三个开发窗口等权平均。随机种子为 42，各组均取第 300 轮结果。',
             color=GRAY, fontsize=12.5)
-    ax.text(.032, .064, '组合版和 Ours 使用全部可用历史，其他模型使用 730 天历史。工单分支指独立网络，各模型均保留常规工单字段。',
+    ax.text(.032, .064, '各模型均保留常规工单字段。工单分支指独立网络，残差修正仅用于节假日。各模型的训练设置见逐窗指标表。',
             color=GRAY, fontsize=12.5)
     fig.savefig(destination / 'comparison.png', dpi=150)
     plt.close(fig)
@@ -274,6 +274,7 @@ if __name__ == '__main__':
     # Regenerate report figures from the shared CSVs without loading private predictions.
     folder = Path(__file__).resolve().parents[1] / 'experiments/round5'
     with plot_style():
+        table(pd.read_csv(folder / 'summary.csv', index_col='model_id'), folder)
         learning_curves(pd.read_csv(folder / 'curves.csv', index_col='epoch'), folder)
         window_errors(pd.read_csv(folder / 'window_metrics.csv'), folder)
         daily_changes(pd.read_csv(folder / 'daily_metrics.csv'), folder)

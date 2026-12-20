@@ -16,35 +16,23 @@ python -m venv .venv
 
 命令会生成合成数据并执行审计、历史回测和未来预测。结果写入 `outputs/demo/<id>/forecasts/`，含两个基线的逐点预测、峰谷表及回测指标。也可以用 Conda 创建环境，参见[复现说明](REPRODUCE.md)。
 
-## 最新结果：Ours 与六种基线的3 seed 对比
+## 最终模型与开发回测
 
-Ours 为 **小型 TiDE + 工单分支 + 节假日**。这里是3 seed 开发对照，统一使用全部可用训练历史，2020 年 4、7、10 月三个共同窗口，seed 42、43、44。TiDE 和 CatBoost 使用最终第 300 轮，不早停。先在 seed 内平均三个窗口，再汇总 seed 均值和样本标准差。
+**Ours** 在小型 TiDE 上引入独立工单分支、节假日特征和节假日残差修正。固定随机种子 42，取第 300 轮结果。2020 年 4、7、10 月上旬三个开发窗口的平均 RMSE 为 **14,117 kW**，MAE 为 **9,591 kW**，MAPE 为 **6.65%**。
 
-| 方法 | RMSE 均值 ± seed 标准差（kW） |
-|---|---:|
-| CatBoost | **16,565.19 ± 0.00** |
-| Ours | 16,687.27 ± 1,403.00 |
-| Ridge | 21,386.85 ± 0.00 |
-| 原 TiDE | 23,574.85 ± 744.90 |
-| SARIMAX Fourier | 24,586.97 ± 0.00 |
-| 最近四周同星期同槽均值 | 30,128.09 ± 0.00 |
-| 前一天曲线重复 | 31,048.24 ± 0.00 |
+![模型对比与 TiDE 消融实验](experiments/round5/comparison.png)
 
-Ours 相比原 TiDE 的 RMSE 降低 **29.22%**，比 CatBoost 高 **0.74%**，本轮排名第二。确定性方法在各 seed 引用同一结果；CatBoost 在当前配置下三个 seed 也得到相同结果。
-
-[本轮阅读说明](experiments/main_comparison/README.md) · [报告](experiments/main_comparison/report.md) · [逐窗及逐 seed 指标](experiments/main_comparison/window_metrics.csv) · [PDF](experiments/main_comparison/comparison.pdf) · [协议与代码](main_comparison/README.md)
-
-![3 seed 最终模型比较](experiments/main_comparison/ranking.png)
+[精度分析](experiments/round5/accuracy.md) · [消融实验](experiments/round5/report.md) · [稳定性分析](experiments/round5/seeds/summary.csv)
 
 ## 正式预测交付
 
-2021 年 9 月 1—10 日的正式预测已完成。冻结方案为 Ours（B6），seed 42，第 300 轮，共输出 960 个负荷值和 10 天日峰谷。正式期没有实测标签，因此不计算误差。
+Ours 一次预测 2021 年 9 月 1—10 日的 960 个负荷值，并提取每日峰谷及出现时刻。正式期没有实测标签，暂无法评价预测精度。
 
-[正式预测说明与文件](experiments/final_prediction/README.md) · [提交文件](experiments/final_prediction/submission.csv) · [逐点预测](experiments/final_prediction/predictions.csv) · [日峰谷](experiments/final_prediction/daily_extrema.csv)
+[提交文件](experiments/final_prediction/submission.csv) · [逐点预测](experiments/final_prediction/predictions.csv) · [日峰谷](experiments/final_prediction/daily_extrema.csv) · [结果表](experiments/final_prediction/forecast_table.png) · [预测曲线](experiments/final_prediction/forecast_curve.png)
 
 ## 历史结果：第四轮同条件对照
 
-三个回测窗口从 2020 年 4 月、7 月、10 月的第一天开始。各方案使用预测起点前的全部可用训练历史，结果为逐窗等权平均。下表列出骨干对照，TiDE 工单和峰谷消融的完整结果见[实验总报告](REPORT.md)。
+三个回测窗口从 2020 年 4 月、7 月、10 月的第一天开始。结果为逐窗等权平均。下表列出骨干对照，TiDE 工单和峰谷消融的完整结果见[实验总报告](REPORT.md)。
 
 | 模型 | RMSE（kW） | MAE（kW） | MAPE |
 |---|---:|---:|---:|
@@ -60,7 +48,7 @@ Ours 相比原 TiDE 的 RMSE 降低 **29.22%**，比 CatBoost 高 **0.74%**，�
 
 ## 历史结果：节假日特征单 seed 实验
 
-在第四轮 TiDE 工单版上加入是否放假、是否调休上班和假期日序，三个窗口的 RMSE 均改善，平均从 17,719 降至 **15,666 kW**。LightGBM 也测试了同组特征。各方案继续使用预测起点前的全部可用训练历史、300 轮和最终权重。
+在第四轮 TiDE 工单版上加入是否放假、是否调休上班和假期日序，三个窗口的 RMSE 均改善，平均从 17,719 降至 **15,666 kW**。LightGBM 也测试了同组特征。各方案均取第 300 轮结果。
 
 | 模型 | 原版 RMSE（kW） | 加节假日 RMSE（kW） | 相对自身改善 |
 |---|---:|---:|---:|
@@ -81,5 +69,6 @@ Ours 相比原 TiDE 的 RMSE 降低 **29.22%**，比 CatBoost 高 **0.74%**，�
 | 第三轮模型比较 | [systematic/](systematic/) |
 | 第四轮同历史对照与消融 | [round4/](round4/) |
 | 节假日特征与训练 | [holiday_experiment/](holiday_experiment/) |
-| 最终方法3 seed 对比 | [main_comparison/](main_comparison/) |
+| 第五轮正式预测与消融 | [round5/](round5/) |
+| 第四轮三种子对照 | [main_comparison/](main_comparison/) |
 | 合成数据演示 | [scripts/demo.py](scripts/demo.py) |
