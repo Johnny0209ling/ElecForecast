@@ -46,7 +46,7 @@ $dest = Read-Host "新建的汇总目录"
 python -m round5.ablation --baseline $base --holiday $holiday --combined $a --final $b --trees $trees --destination $dest
 ```
 
-[导出程序](ablation.py)核验六个模型共 18 份逐窗预测和 300 轮训练曲线。导出目录中的 `local/` 保存逐点预测和实测负荷对照图，与原始数据、权重及日志一同留在本地。中断后可在原并行训练命令末尾添加 `--resume <批次目录>`。
+[导出程序](ablation.py)核验六个模型共 18 份逐窗预测和 300 轮训练曲线。含原版 CatBoost 的批次生成的 `local/forecast.png` 已收录为[实际负荷与模型预测曲线](../experiments/round5/forecast.png)。重新生成该图需要逐点数据，运行上述导出命令时需指定 `--trees`。逐点实测与预测 CSV、原始附件、权重及日志留在本地。中断后可在原并行训练命令末尾添加 `--resume <批次目录>`。
 
 运行 `python -m round5.ablation_plots` 可直接用共享 CSV 重绘模型对比表、300 轮曲线、逐日误差变化图、日最大与最小负荷对比图和峰谷时刻误差图，无需重新训练。
 
