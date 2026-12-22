@@ -14,7 +14,7 @@
 | 第三轮特征 | 四窗综合对照与归一化、投影维度和外生特征实验 | [指标](round3/features/metrics.csv) · [逐轮曲线](round3/features/curves.png) |
 | 第四轮同历史对照 | 3 个共同窗口 | [指标](round4/benchmark/metrics.csv) · [配对](round4/benchmark/paired.csv) · [逐轮曲线](round4/benchmark/curves.png) |
 | 节假日特征对照 | TiDE 工单版与 LightGBM，3 个共同窗口 | [报告](holiday_calendar/report.md) · [均值](holiday_calendar/summary.csv) · [逐窗](holiday_calendar/window_metrics.csv) · [配对](holiday_calendar/paired.csv) · [日历分组](holiday_calendar/by_calendar_group.csv) · [图](holiday_calendar/comparison.png) |
-| 第五轮模型对比与 TiDE 消融 | 原版 CatBoost 和五组 TiDE，三个共同开发窗口 | [精度分析](round5/accuracy.md) · [报告](round5/report.md) · [对比表](round5/comparison.png) · [曲线](round5/curves.png) · [均值](round5/summary.csv) · [逐窗](round5/window_metrics.csv) · [复现](../round5/README.md) |
-| 正式预测交付 | Ours，seed 42，第 300 轮，2021 年 9 月 1—10 日，共 960 点 | [说明与文件](final_prediction/README.md) · [提交文件](final_prediction/submission.csv) · [逐点预测](final_prediction/predictions.csv) · [日峰谷](final_prediction/daily_extrema.csv) · [冻结设置](final_prediction/settings.json) |
+| 第五轮模型对比与 TiDE 消融 | CatBoost 和五组 TiDE，三个共同开发窗口 | [精度分析](round5/accuracy.md) · [报告](round5/report.md) · [对比表](round5/comparison.png) · [曲线](round5/curves.png) · [均值](round5/summary.csv) · [逐窗](round5/window_metrics.csv) · [复现](../round5/README.md) |
+| 正式预测交付 | EH-TiDE，seed 42，第 300 轮，2021 年 9 月 1—10 日，共 960 点 | [说明与文件](final_prediction/README.md) · [提交文件](final_prediction/submission.csv) · [逐点预测](final_prediction/predictions.csv) · [日峰谷](final_prediction/daily_extrema.csv) · [冻结设置](final_prediction/settings.json) |
 
 第四轮工单和峰谷消融已完成。查看[完整指标](round4/ablation/metrics.csv)、[配对对比](round4/ablation/paired.csv)、[逐轮曲线](round4/ablation/curves.png)和[代码](../round4/)。逐轮 CSV 是开发窗口误差的聚合记录，模型最终排名使用各窗口最终预测得分。

@@ -65,7 +65,7 @@ python -m main_comparison.launch --resume <run_id>
 
 ## 正式十天预测
 
-在项目根目录运行以下命令，使用 Ours 生成正式预测。
+在项目根目录运行以下命令，使用 EH-TiDE 生成正式预测。
 
 ```powershell
 python -m round5.run --protocol-run <本机验证协议目录> --forecast

@@ -23,12 +23,12 @@ def blend(color, other, fraction):
 
 # Long and short display names, and a consistent color for each model.
 LABELS = {
-    'catboost': ('原版 CatBoost（未加节假日）', 'CatBoost', VIOLET),
+    'catboost': ('CatBoost', 'CatBoost', VIOLET),
     'tide2_plain': ('TiDE 基础版', '基础版', LILAC),
     'tide2_event': ('TiDE + 工单分支', '工单分支版', MINT),
     'tide2_holiday': ('TiDE + 节假日', '节假日版', INK),
     'A2': ('TiDE + 工单分支 + 节假日', '组合版', BLUE),
-    'B6': ('Ours', 'Ours', ROSE),
+    'B6': ('EH-TiDE', 'EH-TiDE', ROSE),
 }
 
 
@@ -115,7 +115,7 @@ def daily_changes(daily, destination):
     fig, ax = plt.subplots(figsize=(14, 5.3))
     fig.subplots_adjust(left=.087, right=.965, top=.675, bottom=.218)
     fig.text(.04, .875, '节假日残差修正前后的逐日 RMSE 变化', fontsize=21, weight='bold')
-    fig.text(.041, .785, '组合版 RMSE − Ours RMSE（kW）', color=GRAY, fontsize=12)
+    fig.text(.041, .785, '组合版 RMSE − EH-TiDE RMSE（kW）', color=GRAY, fontsize=12)
     lower, higher = blend(MINT, INK, .59), blend(ROSE, INK, .52)
     fig.text(.60, .785, '正值表示误差降低', color=lower, weight='bold', fontsize=12)
     fig.text(.80, .785, '负值表示误差升高', color=higher, weight='bold', fontsize=12)
@@ -167,8 +167,8 @@ def forecast_plot(forecasts, destination):
     fig.subplots_adjust(left=.096, right=.97, top=.83, bottom=.088, hspace=.35)
     series = [('actual_load_kw', '实际负荷', INK, '-')]
     if 'catboost' in forecasts:
-        series.append(('catboost', '原版 CatBoost', LABELS['catboost'][2], ':'))
-    series.extend([('A2', '组合版', BLUE, '--'), ('B6', 'Ours', ROSE, '-')])
+        series.append(('catboost', LABELS['catboost'][1], LABELS['catboost'][2], ':'))
+    series.extend([('A2', '组合版', BLUE, '--'), ('B6', LABELS['B6'][1], ROSE, '-')])
     fig.text(.036, .937, '实际负荷与模型预测曲线', fontsize=22, weight='bold')
     fig.text(.037, .886, '每个窗口连续预测 10 天，每天 96 个点。横轴标注各日零点。', color=GRAY, size=12)
     for ax, (window, data) in zip(axes, forecasts.groupby('window_id')):
@@ -212,7 +212,7 @@ def extrema_plots(destination):
             ax.plot(days, group[f'actual_{key}_kw'], color=INK, lw=1.8, marker='o',
                     ms=5, mfc='white', mew=1.4, label='实测值')
             ax.plot(days, group[f'pred_{key}_kw'], color=ours, ls='--', lw=1.9,
-                    marker='D', ms=4, label='Ours 预测值')
+                    marker='D', ms=4, label='EH-TiDE 预测值')
             ax.set_ylim((165000, 300000) if i == 0 else (-10000, 205000))
             ax.yaxis.set_major_locator(ticker.MultipleLocator(30000 if i == 0 else 50000))
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc='upper center', ncol=2,

@@ -199,7 +199,7 @@ def main():
     parser.add_argument('--protocol-run', required=True, type=Path)
     parser.add_argument('--smoke', action='store_true', help='Two epochs, for pipeline checks only')
     mode_args = parser.add_mutually_exclusive_group()
-    mode_args.add_argument('--forecast', action='store_true', help='Official ten-day forecast with frozen Ours')
+    mode_args.add_argument('--forecast', action='store_true', help='Official ten-day forecast with frozen EH-TiDE')
     mode_args.add_argument('--models', nargs='+', choices=list(PLAN['variants']))
     mode_args.add_argument('--selected', action='store_true', help='Train only R4, A2 and B6 from scratch')
     mode_args.add_argument('--holiday-only', action='store_true', help='730-day plain TiDE plus calendar, no event branch')

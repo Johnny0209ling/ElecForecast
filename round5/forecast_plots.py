@@ -32,7 +32,7 @@ def table(daily, folder):
     fig = plt.figure(figsize=(15, 8.4))
     ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 1), ylim=(0, 1))
     ax.axis('off')
-    ax.text(.034, .921, '2021 年 9 月 1—10 日负荷预测结果', size=23, weight='bold', color=ink)
+    ax.text(.034, .921, 'EH-TiDE  2021 年 9 月 1—10 日负荷预测结果', size=23, weight='bold', color=ink)
     top, h = .875, .075
     columns = [.043, .270, .466, .603, .814, .954]
     headers = ['日期', '日均负荷（kW）', '日最大负荷（kW）', '峰值时刻', '日最小负荷（kW）', '谷值时刻']
@@ -59,7 +59,7 @@ def table(daily, folder):
 def chart(load, daily, folder):
     fig, ax = plt.subplots(figsize=(15, 6.7))
     fig.subplots_adjust(left=.075, right=.977, bottom=.11, top=.81)
-    fig.text(.043, .893, '2021 年 9 月 1—10 日负荷预测曲线', fontsize=22, weight='bold')
+    fig.text(.043, .893, 'EH-TiDE  2021 年 9 月 1—10 日负荷预测曲线', fontsize=22, weight='bold')
     x = np.arange(len(load)) / 96
     for day in range(1, 10, 2):
         ax.axvspan(day, day+1, color=GRID, alpha=.29, lw=0)

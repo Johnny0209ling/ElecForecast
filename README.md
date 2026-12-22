@@ -28,7 +28,7 @@ python -m venv .venv
 
 ## 最终模型与开发回测
 
-**Ours** 在小型 TiDE 上引入独立工单分支、节假日特征和节假日残差修正。固定随机种子 42，取第 300 轮结果。2020 年 4、7、10 月上旬三个开发窗口的平均 RMSE 为 **14,117 kW**，MAE 为 **9,591 kW**，MAPE 为 **6.65%**。
+**EH-TiDE** 在小型 TiDE 上引入独立工单分支、节假日特征和节假日残差修正。固定随机种子 42，取第 300 轮结果。2020 年 4、7、10 月上旬三个开发窗口的平均 RMSE 为 **14,117 kW**，MAE 为 **9,591 kW**，MAPE 为 **6.65%**。
 
 ![模型对比与 TiDE 消融实验](experiments/round5/comparison.png)
 
@@ -36,7 +36,7 @@ python -m venv .venv
 
 ## 正式预测交付
 
-Ours 一次预测 2021 年 9 月 1—10 日的 960 个负荷值，并提取每日峰谷及出现时刻。正式期没有实测标签，暂无法评价预测精度。
+EH-TiDE 一次预测 2021 年 9 月 1—10 日的 960 个负荷值，并提取每日峰谷及出现时刻。正式期没有实测标签，暂无法评价预测精度。
 
 [提交文件](experiments/final_prediction/submission.csv) · [逐点预测](experiments/final_prediction/predictions.csv) · [日峰谷](experiments/final_prediction/daily_extrema.csv) · [结果表](experiments/final_prediction/forecast_table.png) · [预测曲线](experiments/final_prediction/forecast_curve.png)
 
